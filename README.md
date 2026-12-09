@@ -34,7 +34,7 @@
 | Python 3.8+ | 安裝腳本、去背 | ✅ 必要 |
 | git | 版本控制 | ✅ 必要 |
 | [Pillow](https://pillow.readthedocs.io/) | 圖標裁切與去背 | ⚠️ 使用者明確要求生圖圖標時需要 |
-| Draw Skill（gpt-image-2 生圖技能）| AI 生圖 | ✅ 每頁底圖需要；客製圖標僅在明確要求時生成 |
+| `draw` 技能（基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖）| AI 生圖 | ✅ 每頁底圖需要；客製圖標僅在明確要求時生成 |
 | OpenAI API Key | gpt-image-2 生圖 | ✅ 每頁底圖需要；客製圖標僅在明確要求時生成 |
 | [GitHub CLI (gh)](https://cli.github.com/) | GitHub Pages 部署 | ⚠️ 自動部署需要 |
 
