@@ -123,8 +123,7 @@ $py        = if ($drawDir) { @(Get-ChildItem $drawDir.FullName -Recurse -Filter 
 $drawScript = @(
   $py | Where-Object { $_.Name -eq 'draw.py' }        # 優先 draw.py
   $py | Where-Object { $_.Name -match 'draw' }        # 其次檔名含 draw
-  $py                                                  # 最後任意 .py
-) | Select-Object -First 1
+) | Select-Object -First 1                             # 不退回任意 .py：draw 技能同目錄還有封面用的 cover.py
 "生圖技能：$drawName　腳本：$($drawScript.FullName)"
 ```
 
@@ -132,7 +131,9 @@ $drawScript = @(
 # POSIX 等價寫法
 skills_dir="$(dirname "$skill_root")"
 draw_dir="$(find "$skills_dir" -maxdepth 1 -type d -name '*draw*' | head -1)"
-draw_script="$(find "$draw_dir" -name 'draw.py' -o -name '*draw*.py' -o -name '*.py' 2>/dev/null | head -1)"
+# find 的 -o 不保證先回哪一個，要分兩次找；不退回任意 .py（同目錄還有封面用的 cover.py）
+draw_script="$(find "$draw_dir" -name 'draw.py' 2>/dev/null | head -1)"
+[ -n "$draw_script" ] || draw_script="$(find "$draw_dir" -name '*draw*.py' 2>/dev/null | head -1)"
 ```
 
 三種結果，分別怎麼走：
@@ -141,7 +142,7 @@ draw_script="$(find "$draw_dir" -name 'draw.py' -o -name '*draw*.py' -o -name '*
 |---------|--------|
 | 找到資料夾 ＋ 找到腳本 | 用下面的 CLI 指令，`<生圖腳本路徑>` 填 `$drawScript` |
 | 找到資料夾、**沒有腳本** | 該 Agent 的生圖是內建的（例如 Codex 的 Image Gen）。**不要跑 CLI**，改為載入 `$drawName` 技能、以自然語言要求同樣規格 |
-| **找不到任何 draw 資料夾** | 停下來告訴使用者：這個 Agent 還沒安裝生圖技能，底圖與圖標功能無法使用 |
+| **找不到任何 draw 資料夾** | 停下來告訴使用者：這個 Agent 還沒安裝生圖技能，底圖與圖標功能無法使用；請先安裝基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖 |
 
 先依背景群組呼叫 draw 技能；不同群組可平行執行：
 
