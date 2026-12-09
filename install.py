@@ -39,7 +39,7 @@ AGENTS = [
     ("Antigravity", Path.home() / ".gemini" / "config",   Path.home() / ".gemini" / "config" / "skills"),
 ]
 
-# 複製時要排除的本機垃圾（`skill/scripts/__pycache__` 跑過 remove_bg.py 就會生出來）
+# 複製時要排除的本機垃圾（`skills/html-slides/scripts/__pycache__` 跑過 remove_bg.py 就會生出來）
 IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store", "desktop.ini", "Thumbs.db")
 
 
@@ -223,7 +223,7 @@ def choose_targets(agents: list) -> list:
 
 def install_one(agent: dict, overwrite_all):
     """安裝到單一 Agent。回傳 (是否成功, 更新後的 overwrite_all)。"""
-    src = Path(__file__).parent / "skill"
+    src = Path(__file__).parent / "skills" / "html-slides"
     dst = agent["skills"] / SKILL_NAME
 
     if dst.exists():

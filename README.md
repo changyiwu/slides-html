@@ -70,18 +70,18 @@ python install.py
 ### 手動安裝
 
 ```bash
-# 複製 skill 目錄到你要用的 Agent 技能資料夾（有裝哪個就複製哪個）
-cp -r skill/ ~/.claude/skills/html-slides/
-cp -r skill/ ~/.agents/skills/html-slides/
-cp -r skill/ ~/.config/opencode/skills/html-slides/
-cp -r skill/ ~/.gemini/config/skills/html-slides/
+# 複製 skills/html-slides 目錄到你要用的 Agent 技能資料夾（有裝哪個就複製哪個）
+cp -r skills/html-slides/ ~/.claude/skills/html-slides/
+cp -r skills/html-slides/ ~/.agents/skills/html-slides/
+cp -r skills/html-slides/ ~/.config/opencode/skills/html-slides/
+cp -r skills/html-slides/ ~/.gemini/config/skills/html-slides/
 ```
 
 手動安裝也可以——`SKILL.md` 會在執行時自行解析該 Agent 的生圖技能（找技能目錄下名稱含 `draw` 的資料夾），不需要任何替換。`install.py` 的額外價值在於元件檢查。
 
 ### 專案維護與輸出
 
-- Skill 原始碼位於 `skill/`；安裝後才會複製到本機各 Agent 的技能目錄。改完原始檔要重跑 `python install.py`（或用位元組複製的同步工具）才會生效。
+- Skill 原始碼位於 `skills/html-slides/`；安裝後才會複製到本機各 Agent 的技能目錄。改完原始檔要重跑 `python install.py`（或用位元組複製的同步工具）才會生效。
 - **生圖技能的路徑是執行時解析的，不是安裝時注入的。**`SKILL.md` 從自己所在的技能目錄找名稱含 `draw` 的資料夾，所以四家副本可以是同一份 bytes，`skill-sync` 這類純位元組複製的同步工具也能用。2026-08-01 以前的做法是安裝時把路徑寫死進副本，那會讓四份副本互不相同、也都不等於源檔——同步工具一跑就把占位符蓋回去、生圖失效。
 - 每份生成的簡報請放在 `output/<簡報英文短名>/`，例如 `output/ai-course/`；`output/` 是本機產出，不納入版本控制。
 - `.env` 與其他 API 金鑰均不可提交。GitHub 的建立與部署請在需要時另行明確執行。
