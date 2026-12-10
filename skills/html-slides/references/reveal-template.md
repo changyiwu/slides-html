@@ -1,6 +1,6 @@
 # Reveal.js HTML 基礎模板
 
-畫布固定 **1920×1080（16:9）**，Reveal.js 會依視窗等比縮放、不捲動。所有新元件都用 **px（以 1920×1080 畫布計）** 排版，縮放交給 Reveal，畫面在任何螢幕上比例都一樣。
+畫布固定 **1920×1080（16:9）**，Reveal.js 會依視窗等比縮放、不捲動。換頁：空白鍵／右方向鍵／滑鼠左鍵點空白處＝下一頁，左方向鍵＝上一頁；點圖表與按鈕只互動、不換頁。所有新元件都用 **px（以 1920×1080 畫布計）** 排版，縮放交給 Reveal，畫面在任何螢幕上比例都一樣。
 
 每頁的共同結構：`.frame`（整頁容器）→ `.kicker`（一個詞的頁標題）→ `.headline`（一句核心重點）→ 內容區。資訊圖表頁與重點頁的元件在 `references/chart-patterns.md`。
 
@@ -131,6 +131,16 @@
     progress: true,
     slideNumber: 'c/t',
     plugins: []
+  });
+
+  // 滑鼠左鍵點空白處＝下一頁。點到可互動的東西（按鈕、表單元件、cursor:pointer 的元素、.no-advance）只互動、不換頁，
+  // 所以**任何可以點的元件都要設 cursor: pointer**，不然點它會同時換頁。
+  document.querySelector('.reveal').addEventListener('click', e => {
+    const t = e.target;
+    if (e.button !== 0 || !t.isConnected || String(getSelection())) return;
+    if (t.closest('button, a, input, label, select, textarea, summary, .no-advance')) return;
+    if (getComputedStyle(t).cursor === 'pointer') return;
+    Reveal.next();
   });
 </script>
 

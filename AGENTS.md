@@ -24,6 +24,7 @@
 - [x] 階段八：互動元件全數移除，改由 `slides-audience` 的 `audience-wordcloud`／`audience-poll` 技能產生獨立頁；本 Skill 只負責簡報與 QR Code 頁
 - [x] 階段九：設計方向改為「一頁一個重點」：1920×1080 畫布、每頁分成資訊圖表頁（可互動圖表）或重點頁（大數字／照片動畫），新增 `references/chart-patterns.md` 元件庫；AI 底圖與 emoji 降為選用
 - [ ] 階段十：用真實的 Word＋Excel＋照片資料完整跑一次新流程，依結果補強元件庫
+- [x] 階段十一：對照來源影片驗收補強：滑鼠點空白換頁、未達標標記、長條篩選、`SV.heroSwitch`／`SV.picker`／`SV.quiz` 三個元件、單檔離線打包 `scripts/bundle.py`；部署改為明確要求才做
 
 ## 資料夾結構
 
@@ -33,7 +34,8 @@ slides-html/
 │  └─ html-slides/                          # Skill 正本（資料夾名 ＝ name；全域技能正本一律放 skills/）
 │     ├─ SKILL.md                           # Skill 觸發條件與簡報製作流程
 │     ├─ references/reveal-template.md      # 1920×1080 Reveal.js 骨架與頁面框架
-│     ├─ references/chart-patterns.md       # 互動圖表與重點頁元件庫（SV 工具、長條、甘特、流程、大數字、照片）
+│     ├─ references/chart-patterns.md       # 互動圖表與重點頁元件庫（SV 工具、長條、甘特、流程、大數字、照片、切換大數字、清單卡片、測驗）
+│     ├─ scripts/bundle.py                  # 把簡報打包成單一離線 HTML 檔
 │     └─ scripts/remove_bg.py               # 圖標裁切後的去背工具
 ├─ install.py                               # 安裝程式
 ├─ output/                                  # 本機產出的簡報（.gitignore 排除）
@@ -81,6 +83,9 @@ slides-html/
 - **`upstream` remote（`mathruffian-dot/claude-html-slide-builder`）已失效**，API 回 404；`gh` 指令不加 `--repo` 會誤打到 upstream
 - **`git worktree prune` 在本 repo 會被鎖住**（GDrive 同步程序或 Agent 自己的 cwd 抓著檔案），出現無限重試的 `Should I try again? (y/n)`。不要硬跑：跳出迴圈、暫停 GDrive 同步後 `Remove-Item -Recurse -Force` 直接刪 `.git/worktrees/<名稱>`（那是孤兒中繼資料，刪掉不影響 repo）
 - **改 `references/chart-patterns.md` 後必須實測**：把模板骨架＋元件庫的所有程式碼區塊組成一份測試簡報（放 `output/pattern-test/`），用本機 HTTP 伺服器（不是 `file://`，CDN 會載不到）在瀏覽器逐頁點過，主控台無錯誤才算完成。元件庫的程式碼區塊因此必須保持「可直接串接」：渲染函式放在使用它的頁面程式之前
-- **資訊圖表頁允許點擊互動，其他頁不加**：2026-12-10 起解除「預設禁止點擊」，但只限篩選／滑過提示／點選看明細／切換檢視／逐步播放五種，且不寫操作說明文字。不要把禁令整個加回去，也不要把點擊互動擴散到非圖表頁
+- **點擊互動只透過元件庫的元件，不手寫**：資訊圖表頁（篩選／滑過提示／點選看明細／切換檢視／逐步播放五種）、`[HERO:切換]`（`SV.heroSwitch`）、`[QUIZ]`（`SV.quiz`）可以點，且不寫操作說明文字；封面、金句、照片頁、封底不加。不要把禁令整個加回去，也不要在元件庫以外的頁面自己加 `<button>`／`onclick`
+- **可點的元件一律設 `cursor: pointer`**：模板的「滑鼠點空白處＝下一頁」靠它（加上表單元件與 `.no-advance`）判斷要不要換頁；新元件漏了這條，點它會同時跳頁。點擊後不要把被點的元素改成非 pointer（同一次點擊會接著被判成空白）
+- **Skill 產出的簡報預設不部署**：`SKILL.md` 第 11 節預設交付本機檔案，使用者明確要求才部署 GitHub Pages，內部資料要先提醒公開風險。不要改回自動部署
+- **測試簡報用腳本從 md 重組，不手動貼**：把 `reveal-template.md` 的骨架與 `chart-patterns.md` 的所有 css／html／js 區塊依序串接寫入 `output/pattern-test/index.html`，這樣測到的才是 md 裡的那一份；互動檢查要包含「點元件不換頁、點空白換頁」
 - **產出一律放 `output/`**：本專案產生的檔案或資料夾（成品、匯出、報表、生成圖、渲染等）預設放專案根目錄的 `output/`，不另開 `outputs/`、`exports/`、`generated/`、`out/` 之類的資料夾，方便找；`output/` 不進 git。部署工具指定的建置目錄（`dist/`、`build/`）不在此限
 

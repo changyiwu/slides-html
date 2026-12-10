@@ -45,11 +45,20 @@
 #sv-tip {
   position: fixed; z-index: 99; pointer-events: none; opacity: 0; transition: opacity .12s;
   background: #161b22; border: 1px solid rgba(79,195,247,.5); border-radius: 10px;
-  padding: 10px 14px; font: 15px/1.5 'Segoe UI','Noto Sans TC','Microsoft JhengHei',sans-serif; color: #e6edf3;
-  box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: 320px;
+  padding: .6em .9em; font: 15px/1.5 'Segoe UI','Noto Sans TC','Microsoft JhengHei',sans-serif; color: #e6edf3;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: 21em;   /* 字級由 SV.tip 依畫布縮放比例設定 */
 }
 #sv-tip.show { opacity: 1; }
 #sv-tip b { color: #4fc3f7; }
+
+/* --- 光點爆開（SV.burst）與共用進場動畫 --- */
+.burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+.burst span { position: absolute; width: 12px; height: 12px; border-radius: 50%; margin: -6px; opacity: 0; animation: burst 1s ease-out forwards; }
+@keyframes burst {
+  0%   { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); }
+}
+@keyframes sv-rise { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
 ```
 
 ```js
@@ -73,6 +82,9 @@ const SV = {
   // 進入某頁時執行（每次進入都會重播）；section 要有 id
   _enter: {},
   onEnter(id, fn) { SV._enter[id] = fn; },
+  // 離開某頁時執行：有計時器的頁（逐步播放）要在這裡停掉
+  _leave: {},
+  onLeave(id, fn) { SV._leave[id] = fn; },
   // 重播 CSS 動畫：拿掉 .play → 強制 reflow → 加回 .play
   replay(el) { el.classList.remove('play'); void el.offsetWidth; el.classList.add('play'); },
   // 光點爆開（目標達成之類的時刻）
@@ -93,6 +105,7 @@ const SV = {
     el: null,
     show(html, ev) {
       if (!this.el) { this.el = document.createElement('div'); this.el.id = 'sv-tip'; document.body.appendChild(this.el); }
+      this.el.style.fontSize = Math.max(13, 22 * Reveal.getScale()) + 'px';   // 跟著畫布縮放，投影時才不會太小
       this.el.innerHTML = html; this.el.classList.add('show'); this.move(ev);
     },
     move(ev) {
@@ -110,11 +123,16 @@ const SV = {
   }
 };
 (function () {
-  const fire = ev => { const s = ev.currentSlide; SV.tip.hide(); if (s && SV._enter[s.id]) SV._enter[s.id](s); };
+  const fire = ev => {
+    const s = ev.currentSlide, p = ev.previousSlide;
+    SV.tip.hide();
+    if (p && SV._leave[p.id]) SV._leave[p.id](p);
+    if (s && SV._enter[s.id]) SV._enter[s.id](s);
+  };
   Reveal.on('slidechanged', fire);
   if (Reveal.isReady()) setTimeout(() => fire({ currentSlide: Reveal.getCurrentSlide() })); else Reveal.on('ready', fire);
-  // 點過的按鈕立刻失焦：不然按空白鍵換頁時，焦點還在按鈕上會造成誤觸
-  document.addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.blur(); });
+  // 點過的按鈕、核取方塊立刻失焦：焦點留在上面時，空白鍵會變成「再按一次」而不是換頁
+  document.addEventListener('click', e => { const b = e.target.closest('button, input[type=checkbox], input[type=radio]'); if (b) b.blur(); });
 })();
 ```
 
@@ -136,12 +154,6 @@ const SV = {
 .goal-bar.hit .fill { background: var(--warn); box-shadow: 0 0 24px rgba(255,183,77,.6); }
 .goal-bar .goal { position: absolute; top: -22px; bottom: -22px; border-left: 3px dashed var(--accent); }
 .goal-bar .goal span { position: absolute; top: -40px; left: -80px; width: 160px; text-align: center; font-size: 22px; color: var(--accent); }
-.burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
-.burst span { position: absolute; width: 12px; height: 12px; border-radius: 50%; margin: -6px; opacity: 0; animation: burst 1s ease-out forwards; }
-@keyframes burst {
-  0%   { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1); }
-  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); }
-}
 ```
 
 ```html
@@ -247,7 +259,8 @@ const SV = {
 
 一個函式涵蓋：
 - **群組長條**（各部門三季達成率）或 **堆疊長條**（`stacked: true`，例如每月營收依通路疊起來）
-- **目標線**（`target`），低於目標的數值標籤自動變琥珀色
+- **目標線**（`target`），未達標的長條自動標示：有數值標籤時標籤變琥珀色，標籤因長條太多而隱藏時改在長條上方畫琥珀色倒三角
+- **篩選**（`filters`，例如「全部／只看增加」）：只留下符合條件的類別
 - **多個檢視**（`views`，例如「達成率」與「年增率」切換），可含負值
 - **圖例即開關**：點系列按鈕可隱藏／顯示
 - **滑過**顯示提示框；**點類別**（或表格的列）在右側明細面板顯示內容
@@ -264,16 +277,17 @@ const SV = {
 .bc-target { position: absolute; left: 0; right: 0; border-top: 3px dashed var(--accent); z-index: 2; pointer-events: none; }
 .bc-target span { position: absolute; left: calc(100% + 12px); top: -15px; font-size: 20px; color: var(--accent); white-space: nowrap; }
 .bc-cats { position: absolute; inset: 0; display: flex; }
-.bc-cat { flex: 1; display: flex; gap: 8px; padding: 0 5%; position: relative; cursor: pointer; border-radius: 10px; }
+.bc-cat { flex: 1; display: flex; justify-content: center; gap: 8px; padding: 0 14px; position: relative; cursor: pointer; border-radius: 10px; }
 .bc-cat:hover, .bc-cat.sel { background: rgba(255,255,255,.04); }
-.bc-col { flex: 1; position: relative; }
+.bc-col { flex: 1; max-width: 150px; position: relative; }
 .bc-bar { position: absolute; left: 0; right: 0; border-radius: 6px 6px 0 0; transition: height .7s cubic-bezier(.2,.8,.2,1), bottom .7s cubic-bezier(.2,.8,.2,1); }
 .bc-bar.neg { border-radius: 0 0 6px 6px; }
 .bc-bar:hover { filter: brightness(1.25); }
 .bc-val { position: absolute; left: -20px; right: -20px; text-align: center; font-size: 19px; color: #c9d1d9; transition: bottom .7s cubic-bezier(.2,.8,.2,1); }
 .bc-val.low { color: var(--warn); font-weight: 700; }
-.bc-x { display: flex; height: 52px; }
-.bc-x div { flex: 1; text-align: center; font-size: 24px; color: #c9d1d9; padding-top: 12px; }
+.bc-mark { position: absolute; left: -10px; right: -10px; text-align: center; font-size: 16px; line-height: 1; color: var(--warn); pointer-events: none; transition: bottom .7s cubic-bezier(.2,.8,.2,1); }
+.bc-x { display: flex; min-height: 52px; }
+.bc-x div { flex: 1; text-align: center; font-size: 24px; line-height: 1.25; color: #c9d1d9; padding: 12px 6px 0; cursor: pointer; }
 .bc-x div.sel { color: var(--accent2); font-weight: 700; }
 .bc-table { flex: 1; overflow: auto; }
 .bc-table table { width: 100%; border-collapse: collapse; font-size: 24px; }
@@ -302,13 +316,15 @@ const SV = {
 ```js
 // ===== 長條圖渲染函式（貼一次即可，多頁共用；要放在各頁程式之前）=====
 SV.barChart = function (root, cfg) {
-  const st = { view: 0, hidden: new Set(), table: false, sel: cfg.initial ?? null };
+  const st = { view: 0, hidden: new Set(), table: false, sel: cfg.initial ?? null, filter: 0 };
   root.classList.add('bc');
   root.innerHTML = '<div class="ctrl"></div><div class="bc-main"><div class="bc-plot"></div><div class="bc-x"></div></div><div class="bc-table" hidden></div>';
   const $ = s => root.querySelector(s), ctrl = $('.ctrl'), main = $('.bc-main'), plot = $('.bc-plot'), xr = $('.bc-x'), tbl = $('.bc-table');
   const V = () => cfg.views[st.view];
   const fmtV = (v, view) => SV.fmt(v, view.dec ?? 0) + (view.unit || '');
   const isLow = (v, view) => view.target != null && (view.lowerIsBetter ? v > view.target : v < view.target);
+  // 目前要畫的類別（原始索引）；filters[].test(ci, view) 回傳 true 的才留下
+  const cats = () => { const f = cfg.filters?.[st.filter]?.test; return cfg.categories.map((_, i) => i).filter(i => !f || f(i, V())); };
 
   function drawCtrl() {
     const view = V();
@@ -317,6 +333,8 @@ SV.barChart = function (root, cfg) {
       h += '<div class="seg">' + cfg.views.map((v, i) => `<button data-view="${i}" class="${i === st.view ? 'on' : ''}">${v.name}</button>`).join('') + '</div>';
     if (view.series.length > 1)
       h += '<div class="seg">' + view.series.map((s, i) => `<button data-ser="${i}" class="${st.hidden.has(i) ? '' : 'on'}"><i style="background:${s.color}"></i>${s.name}</button>`).join('') + '</div>';
+    if (cfg.filters)
+      h += '<div class="seg">' + cfg.filters.map((f, i) => `<button data-flt="${i}" class="${i === st.filter ? 'on' : ''}">${f.name}</button>`).join('') + '</div>';
     if (cfg.table !== false) h += `<div class="seg right"><button data-table class="on">${st.table ? '看圖表' : '看表格'}</button></div>`;
     ctrl.innerHTML = h;
   }
@@ -326,22 +344,22 @@ SV.barChart = function (root, cfg) {
     if (cfg.detailEl && cfg.detail && ci != null) cfg.detailEl.innerHTML = cfg.detail(ci, V());
   }
   function drawPlot() {
-    const view = V(), vis = view.series.map((s, i) => ({ ...s, i })).filter(s => !st.hidden.has(s.i));
+    const view = V(), vis = view.series.map((s, i) => ({ ...s, i })).filter(s => !st.hidden.has(s.i)), ids = cats();
     let lo = 0, hi = view.target ?? 0;
-    cfg.categories.forEach((_, ci) => {
+    ids.forEach(ci => {
       if (cfg.stacked) hi = Math.max(hi, vis.reduce((a, s) => a + Math.max(0, s.values[ci]), 0));
       else vis.forEach(s => { hi = Math.max(hi, s.values[ci]); lo = Math.min(lo, s.values[ci]); });
     });
     if (view.min != null) lo = view.min;   // 數值都擠在目標附近時，可指定座標軸起點（例如 80%），差異才看得出來
     const sc = SV.scale(lo, lo + (hi - lo) * 1.08), y = v => Math.max(0, (v - sc.lo) / (sc.hi - sc.lo) * 100);
     // 數值標籤：預設只在長條不多（≤ 8 根）時顯示，多了會互相重疊，改靠滑過提示與表格；cfg.values 可強制開關
-    const showVal = cfg.values ?? (cfg.stacked || vis.length * cfg.categories.length <= 8);
+    const showVal = cfg.values ?? (cfg.stacked || vis.length * ids.length <= 8);
     let h = '';
     for (let t = sc.lo; t <= sc.hi + 1e-9; t += sc.step)
       h += `<div class="bc-grid" style="bottom:${y(t)}%"><span>${SV.fmt(t, view.tickDec ?? 0)}${view.unit || ''}</span></div>`;
     if (sc.lo < 0 && sc.hi > 0) h += `<div class="bc-zero" style="bottom:${y(0)}%"></div>`;
     if (view.target != null) h += `<div class="bc-target" style="bottom:${y(view.target)}%"><span>${view.targetLabel || '目標'}</span></div>`;
-    h += '<div class="bc-cats">' + cfg.categories.map((c, ci) => {
+    h += '<div class="bc-cats">' + ids.map(ci => {
       let cols = '';
       if (cfg.stacked) {
         let acc = 0, segs = '';
@@ -355,28 +373,31 @@ SV.barChart = function (root, cfg) {
         cols = vis.map(s => {
           const v = s.values[ci], b = Math.min(y(v), y(0)), hh = Math.abs(y(v) - y(0));
           return `<div class="bc-col"><div class="bc-bar ${v < 0 ? 'neg' : ''}" data-s="${s.i}" data-h="${hh}" data-b="${b}" style="bottom:${y(0)}%;height:0;background:${s.color}"></div>` +
-                 `<div class="bc-val ${isLow(v, view) ? 'low' : ''}" ${showVal ? '' : 'hidden'} data-b="${v < 0 ? b - 5 : b + hh}" style="bottom:${y(0)}%">${fmtV(v, view)}</div></div>`;
+                 `<div class="bc-val ${isLow(v, view) ? 'low' : ''}" ${showVal ? '' : 'hidden'} data-b="${v < 0 ? b - 5 : b + hh}" style="bottom:${y(0)}%">${fmtV(v, view)}</div>` +
+                 (isLow(v, view) && !showVal ? `<div class="bc-mark" data-b="${b + hh}" style="bottom:${y(0)}%">▼</div>` : '') + '</div>';
         }).join('');
       }
       return `<div class="bc-cat" data-ci="${ci}">${cols}</div>`;
     }).join('') + '</div>';
     plot.innerHTML = h;
-    xr.innerHTML = cfg.categories.map((c, ci) => `<div data-ci="${ci}">${c}</div>`).join('');
+    xr.innerHTML = ids.map(ci => `<div data-ci="${ci}">${cfg.categories[ci]}</div>`).join('');
     void plot.offsetHeight;   // 先以高度 0 排版，下一步再長到實際高度，才有長出來的動畫
     plot.querySelectorAll('.bc-bar').forEach(b => { b.style.bottom = b.dataset.b + '%'; b.style.height = b.dataset.h + '%'; });
-    plot.querySelectorAll('.bc-val').forEach(v => { v.style.bottom = `calc(${v.dataset.b}% + 6px)`; });
+    plot.querySelectorAll('.bc-val, .bc-mark').forEach(v => { v.style.bottom = `calc(${v.dataset.b}% + 6px)`; });
   }
   function drawTable() {
     const view = V(), vis = view.series.map((s, i) => ({ ...s, i })).filter(s => !st.hidden.has(s.i));
     let h = '<table><thead><tr><th></th>' + vis.map(s => `<th>${s.name}</th>`).join('') + (cfg.stacked ? '<th>合計</th>' : '') + '</tr></thead><tbody>';
-    cfg.categories.forEach((c, ci) => {
-      h += `<tr data-ci="${ci}"><td>${c}</td>` + vis.map(s => `<td class="${isLow(s.values[ci], view) ? 'low' : ''}">${fmtV(s.values[ci], view)}</td>`).join('');
+    cats().forEach(ci => {
+      h += `<tr data-ci="${ci}"><td>${cfg.categories[ci]}</td>` + vis.map(s => `<td class="${isLow(s.values[ci], view) ? 'low' : ''}">${fmtV(s.values[ci], view)}</td>`).join('');
       if (cfg.stacked) h += `<td>${fmtV(vis.reduce((a, s) => a + s.values[ci], 0), view)}</td>`;
       h += '</tr>';
     });
     tbl.innerHTML = h + '</tbody></table>';
   }
   function render() {
+    const ids = cats();
+    if (st.sel != null && !ids.includes(st.sel)) st.sel = ids[0] ?? null;   // 選中的類別被篩掉時，改選第一個
     drawCtrl();
     main.hidden = st.table; tbl.hidden = !st.table;
     st.table ? drawTable() : drawPlot();
@@ -389,7 +410,8 @@ SV.barChart = function (root, cfg) {
       const i = +b.dataset.ser;
       if (st.hidden.has(i)) st.hidden.delete(i);
       else if (st.hidden.size < V().series.length - 1) st.hidden.add(i);   // 至少留一個系列
-    } else if (b.hasAttribute('data-table')) st.table = !st.table;
+    } else if (b.dataset.flt != null) st.filter = +b.dataset.flt;
+    else if (b.hasAttribute('data-table')) st.table = !st.table;
     render();
   });
   root.addEventListener('click', e => { const c = e.target.closest('[data-ci]'); if (c && !e.target.closest('.ctrl')) select(+c.dataset.ci); });
@@ -421,8 +443,10 @@ SV.barChart = function (root, cfg) {
     initial: 4,
     // 點類別時呼叫：回傳的 HTML 放進明細面板
     detail(ci, view) {
+      const q3 = view.series[2].values[ci], gap = q3 - view.target;
       const rows = view.series.map(s => `<dt>${s.name}</dt><dd>${SV.fmt(s.values[ci], 1)}%</dd>`).join('');
-      return `<h4>${depts[ci]}部</h4><div class="big">${SV.fmt(view.series[2].values[ci], 1)}%</div>
+      return `<h4>${depts[ci]}部</h4><div class="big" style="color:var(${gap < 0 ? '--warn' : '--success'})">${SV.fmt(q3, 1)}%</div>
+              <p style="margin:0 0 24px">第三季${gap < 0 ? '距目標還差' : '超出目標'} <b>${SV.fmt(Math.abs(gap), 1)}</b> 個百分點</p>
               <dl>${rows}</dl>`;
     },
     detailEl: document.getElementById('kpi-detail')
@@ -431,17 +455,83 @@ SV.barChart = function (root, cfg) {
 })();
 ```
 
-**堆疊長條的資料長這樣**（每月營收依通路疊起來；點月份看該月各通路）：
+### 堆疊長條（每月營收依通路疊起來；點月份看該月各通路）
+
+```html
+<section id="s-monthly">
+  <div class="frame">
+    <div class="kicker">高峰</div>
+    <h2 class="headline">營收逐月走高，<em>12 月</em>衝上 9,950 萬</h2>
+    <div class="body">
+      <div class="bc" id="monthly-chart"></div>
+      <div class="detail" id="monthly-detail"></div>
+    </div>
+    <div class="source">資料來源：第四季業績數據.xlsx（單位：萬元）</div>
+  </div>
+</section>
+```
 
 ```js
-// 範例：堆疊長條的設定（放在自己那頁的 IIFE 裡）
-// SV.barChart(el, {
-//   categories: ['10 月', '11 月', '12 月'], stacked: true,
-//   views: [{ name: '營收', unit: ' 萬', series: [
-//     { name: '北區', color: '#4fc3f7', values: [3100, 3300, 3600] },
-//     { name: '中區', color: '#81c784', values: [2000, 2150, 2300] } ] }],
-//   detail: (ci, view) => `...`, detailEl: ...
-// });
+(function () {
+  const months = ['10 月', '11 月', '12 月'];
+  const chart = SV.barChart(document.getElementById('monthly-chart'), {
+    categories: months, stacked: true, initial: 2,
+    views: [{ name: '營收', unit: ' 萬', series: [
+      { name: '北區', color: '#4fc3f7', values: [3100, 3300, 3600] },
+      { name: '中區', color: '#81c784', values: [2000, 2150, 2300] },
+      { name: '南區', color: '#ffb74d', values: [1700, 1750, 1850] },
+      { name: '網路', color: '#e8643a', values: [1800, 2000, 2200] } ] }],
+    detail(ci, view) {
+      const total = view.series.reduce((a, s) => a + s.values[ci], 0);
+      return `<h4>${months[ci]}</h4><div class="big">${SV.fmt(total)} 萬</div><dl>` +
+        view.series.map(s => `<dt>${s.name}</dt><dd>${SV.fmt(s.values[ci])} 萬</dd>`).join('') + '</dl>';
+    },
+    detailEl: document.getElementById('monthly-detail')
+  });
+  SV.onEnter('s-monthly', () => chart.render());
+})();
+```
+
+### 兩期比較＋篩選（今年實際 vs 明年預算，「只看增加」）
+
+`filters` 是一組篩選按鈕；每個 `test(ci, view)` 回傳 `true` 的類別才畫出來，沒有 `test` 的就是「全部」。類別名稱長的時候會自動換行。
+
+```html
+<section id="s-budget">
+  <div class="frame">
+    <div class="kicker">預算</div>
+    <h2 class="headline">明年多花的錢，集中在<em>舊車換新補貼</em></h2>
+    <div class="body">
+      <div class="bc" id="budget-chart"></div>
+      <div class="detail" id="budget-detail"></div>
+    </div>
+    <div class="source">資料來源：明年預算規劃.xlsx（單位：萬元；增減＝明年預算 − 今年實際）</div>
+  </div>
+</section>
+```
+
+```js
+(function () {
+  const items = ['廣告投放', '門市租金', '人事費用', '舊車換新補貼', '充電站合作', '活動贊助'];
+  const cur = [2400, 1800, 5200, 0, 600, 450], next = [2100, 1800, 5500, 1200, 900, 300];
+  const chart = SV.barChart(document.getElementById('budget-chart'), {
+    categories: items, initial: 3, values: true,
+    views: [{ name: '金額', unit: '', series: [
+      { name: '今年實際', color: '#8b949e', values: cur },
+      { name: '明年預算', color: '#4fc3f7', values: next } ] }],
+    filters: [
+      { name: '全部' },
+      { name: '只看增加', test: ci => next[ci] > cur[ci] }
+    ],
+    detail(ci) {
+      const d = next[ci] - cur[ci];
+      return `<h4>${items[ci]}</h4><div class="big" style="color:var(${d > 0 ? '--accent' : '--success'})">${d > 0 ? '+' : ''}${SV.fmt(d)} 萬</div>
+              <dl><dt>今年實際</dt><dd>${SV.fmt(cur[ci])} 萬</dd><dt>明年預算</dt><dd>${SV.fmt(next[ci])} 萬</dd></dl>`;
+    },
+    detailEl: document.getElementById('budget-detail')
+  });
+  SV.onEnter('s-budget', () => chart.render());
+})();
 ```
 
 ---
@@ -688,7 +778,7 @@ SV.flow = function (root, cfg) {
   function reset() { stop(); applyScenario(cfg.scenarios?.[0]?.key || 'all'); }
   if (!cfg.scenarios) cfg.scenarios = [{ key: 'all', label: '全部' }];
   reset();
-  return { reset, play };
+  return { reset, play, stop };
 };
 ```
 
@@ -719,12 +809,266 @@ SV.flow = function (root, cfg) {
     ]
   });
   SV.onEnter('s-purchase', () => f.reset());
+  SV.onLeave('s-purchase', () => f.stop());   // 播放到一半換頁時停掉計時器
 })();
 ```
 
 ---
 
-## 6. 其他圖型怎麼做
+## 6. 重點頁：可切換的大數字 `[HERO:切換]`
+
+同一個主題有兩三個面向要輪流講時用（各區的缺口與原因、市場的三個變化）。上方按鈕切換，大數字重新跳動，右側換成該項的重點。**預設就停在最有說服力的那一項**，不操作也讀得懂。
+
+要配照片時，把 `<section>` 加上 `data-background-image` 與漸層遮罩（見 `reveal-template.md`〈選用：AI 底圖或照片當背景〉），元件本身不用改。
+
+```css
+.hs { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hs-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: 80px; }
+.hs-left { flex: none; width: 800px; }
+.hs-lead { font-size: 32px; color: var(--muted); }
+.hs-num { font-size: 220px; font-weight: 900; line-height: 1.08; color: var(--accent); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hs-num.txt { font-size: 110px; letter-spacing: 0; white-space: normal; line-height: 1.25; }
+.hs-num small { font-size: 64px; font-weight: 700; color: var(--muted); margin-left: 12px; }
+.hs-num .n::before { content: attr(data-pre); }
+.hs-note { font-size: 30px; color: #b8c2cc; margin-top: 12px; }
+.reveal ul.hs-points { flex: 1; list-style: none; margin: 0; padding: 0; }
+.hs-points li { font-size: 32px; line-height: 1.45; color: var(--ink); background: var(--panel); border-left: 5px solid var(--accent);
+  border-radius: 0 14px 14px 0; padding: 22px 30px; margin-bottom: 18px; animation: sv-rise .5s both; }
+```
+
+```html
+<section id="s-gap">
+  <div class="frame">
+    <div class="kicker">缺口</div>
+    <h2 class="headline">南區只達成 <em>81.6%</em>，是全公司最大的缺口</h2>
+    <div class="body"><div class="hs" id="gap-hs"></div></div>
+    <div class="source">資料來源：第四季營運檢討報告 §3、第四季業績數據.xlsx（達成率＝營收 ÷ 目標）</div>
+  </div>
+</section>
+```
+
+```js
+// ===== 可切換大數字（貼一次即可；要放在各頁程式之前）=====
+// items[]：label 按鈕文字、value 數字（或一句短語）、dec 小數位、prefix／unit 前後綴、lead 數字上方說明、note 數字下方說明、points 右側重點
+SV.heroSwitch = function (root, cfg) {
+  const first = cfg.initial ?? 0;
+  root.classList.add('hs');
+  root.innerHTML =
+    (cfg.items.length > 1 ? '<div class="ctrl"><div class="seg">' + cfg.items.map((it, i) => `<button data-i="${i}">${it.label}</button>`).join('') + '</div></div>' : '') +
+    '<div class="hs-body"><div class="hs-left"><div class="hs-lead"></div><div class="hs-num"><span class="n"></span><small></small></div><div class="hs-note"></div></div><ul class="hs-points"></ul></div>';
+  const $ = s => root.querySelector(s), n = $('.n');
+  function show(i) {
+    const it = cfg.items[i], isNum = typeof it.value === 'number';
+    root.querySelectorAll('[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
+    $('.hs-lead').textContent = it.lead || '';
+    $('.hs-note').textContent = it.note || '';
+    $('.hs-num small').textContent = it.unit || '';
+    $('.hs-num').classList.toggle('txt', !isNum);
+    $('.hs-num').style.color = it.color || '';
+    cancelAnimationFrame(n._raf);
+    if (isNum) SV.countUp(n, it.value, { dur: 1000, dec: it.dec ?? 0 }); else n.textContent = it.value;
+    n.dataset.pre = it.prefix || '';
+    $('.hs-points').innerHTML = (it.points || []).map((p, k) => `<li style="animation-delay:${0.3 + k * 0.15}s">${p}</li>`).join('');
+  }
+  root.addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) show(+b.dataset.i); });
+  show(first);
+  return { show, reset: () => show(first) };
+};
+```
+
+```js
+(function () {
+  const h = SV.heroSwitch(document.getElementById('gap-hs'), {
+    items: [
+      { label: '南區', value: 81.6, dec: 1, unit: '%', lead: '南區第四季達成率', note: '距目標還差 18.4 個百分點',
+        points: ['對手降價 8%', '充電站太少', '少了兩家經銷店'] },
+      { label: '中區', value: 92.9, dec: 1, unit: '%', lead: '中區第四季達成率', note: '距目標還差 7.1 個百分點', color: 'var(--warn)',
+        points: ['主力車款缺貨三週', '展間改裝停業'] }
+    ]
+  });
+  SV.onEnter('s-gap', () => h.reset());
+})();
+```
+
+---
+
+## 7. 可展開清單與卡片 `[DATA:清單]`
+
+多個並列的項目（五項策略、三件待決事項），每項都有一段說明：**標題全部看得到，說明點了才出現**，取代條列文字頁。
+
+- `layout: 'list'`（預設）：直排清單，點一項展開、其他收合；左邊可以搭配一個大數字（`.side-num`）
+- `layout: 'cards'`：橫排卡片，點一張，下方升起該項的詳細說明
+
+```css
+.pk { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.pk [hidden] { display: none !important; }
+.pk-item { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 22px 30px; cursor: pointer; transition: border-color .25s, background .25s; }
+.pk-item:hover { border-color: rgba(79,195,247,.5); }
+.pk-item.on { border-color: var(--accent2); background: rgba(79,195,247,.08); }
+.pk-item .t { display: flex; align-items: baseline; gap: 18px; font-size: 32px; font-weight: 700; color: var(--ink); }
+.pk-item .t i { font-style: normal; font-size: 22px; font-weight: 800; color: var(--accent2); letter-spacing: .08em; flex: none; }
+.pk-item .t b { margin-left: auto; font-size: 26px; color: var(--accent); white-space: nowrap; }
+.pk-item .d { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+.pk-item .d > div { overflow: hidden; font-size: 25px; line-height: 1.6; color: #c9d1d9; }
+.pk-item.on .d { grid-template-rows: 1fr; }
+.pk-item.on .d > div { padding-top: 12px; }
+.pk.cards { flex-direction: row; flex-wrap: wrap; gap: 28px; align-content: flex-start; }
+.pk.cards .pk-item { flex: 1; min-height: 240px; padding: 32px; }
+.pk.cards .pk-item .t { flex-direction: column; gap: 14px; font-size: 38px; line-height: 1.3; }
+.pk.cards .pk-item .t b { margin-left: 0; }
+.pk.cards .pk-item .d { display: none; }
+.pk.cards .detail { flex: 1 0 100%; width: auto; box-sizing: border-box; font-size: 28px; animation: sv-rise .4s both; }
+.side-num { flex: none; width: 620px; font-size: 220px; font-weight: 900; line-height: 1; color: var(--accent); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.side-num small { font-size: 64px; font-weight: 700; color: var(--muted); margin-left: 12px; }
+.side-num p { font-size: 30px; font-weight: 400; letter-spacing: 0; color: #b8c2cc; margin: 20px 0 0; }
+```
+
+```html
+<section id="s-strategy">
+  <div class="frame">
+    <div class="kicker">策略</div>
+    <h2 class="headline">明年營收目標 <em>11 億</em>，靠五件事達成</h2>
+    <div class="body" style="align-items:center;">
+      <div class="side-num"><span class="n">0</span><small>億</small><p>2027 年營收目標</p></div>
+      <div class="pk" id="strategy-list"></div>
+    </div>
+    <div class="source">資料來源：第四季營運檢討報告 §4</div>
+  </div>
+</section>
+
+<section id="s-decision">
+  <div class="frame">
+    <div class="kicker">決策</div>
+    <h2 class="headline">有<em>三件事</em>需要今天拍板</h2>
+    <div class="body"><div class="pk" id="decision-cards"></div></div>
+    <div class="source">資料來源：第四季營運檢討報告 §5</div>
+  </div>
+</section>
+```
+
+```js
+// ===== 可展開清單／卡片（貼一次即可；要放在各頁程式之前）=====
+// items[]：title 標題、body 說明（HTML）、tag 左側小標（不給就是 01、02…）、value 右側數字（選用）
+SV.picker = function (root, cfg) {
+  const cards = cfg.layout === 'cards', first = cfg.initial ?? (cards ? null : 0);
+  let cur = null;
+  root.classList.add('pk'); root.classList.toggle('cards', cards);
+  root.innerHTML = cfg.items.map((it, i) =>
+    `<div class="pk-item" data-i="${i}"><div class="t"><i>${it.tag ?? String(i + 1).padStart(2, '0')}</i><span>${it.title}</span>${it.value ? `<b>${it.value}</b>` : ''}</div>` +
+    `<div class="d"><div>${it.body}</div></div></div>`).join('') + (cards ? '<div class="detail" hidden></div>' : '');
+  const det = root.querySelector('.detail');
+  function show(i) {
+    cur = i;
+    root.querySelectorAll('.pk-item').forEach(el => el.classList.toggle('on', +el.dataset.i === i));
+    if (!det) return;
+    det.hidden = i == null;
+    if (i != null) {
+      det.innerHTML = `<h4>${cfg.items[i].title}</h4><div>${cfg.items[i].body}</div>`;
+      det.style.animation = 'none'; void det.offsetWidth; det.style.animation = '';   // 每次換卡片都重播升起動畫
+    }
+  }
+  root.addEventListener('click', e => {
+    const el = e.target.closest('.pk-item'); if (!el) return;
+    const i = +el.dataset.i;
+    show(!cards && i === cur ? null : i);   // 清單：再點一次收合
+  });
+  show(first);
+  return { show, reset: () => show(first) };
+};
+```
+
+```js
+(function () {
+  const sec = document.getElementById('s-strategy');
+  const list = SV.picker(document.getElementById('strategy-list'), {
+    items: [
+      { title: '舊車換新補貼', value: '1,200 萬', body: '每台補貼 8,000 元，目標帶動 1,500 台換購。' },
+      { title: '南區補兩家經銷店', body: '第一季在台南、高雄各簽一家，補回流失的據點。' },
+      { title: '充電站合作', value: '900 萬', body: '與連鎖超商合作設站，南區站點數從 40 增到 100。' },
+      { title: '網路下單再加碼', body: '線上訂車、到店交車，交車天數從 21 天縮到 9 天。' },
+      { title: '試乘轉單', body: '試乘後 7 天內由專人追蹤，轉單率目標 30%。' }
+    ]
+  });
+  SV.onEnter('s-strategy', () => { list.reset(); SV.countUp(sec.querySelector('.side-num .n'), 11, { dur: 1200 }); });
+})();
+
+(function () {
+  const cards = SV.picker(document.getElementById('decision-cards'), {
+    layout: 'cards',
+    items: [
+      { tag: '預算', title: '行銷預算增加 15%', body: '主要用於舊車換新補貼 1,200 萬；不增加的話，南區缺口預估延續到第二季。' },
+      { tag: '合約', title: '充電站合約簽 3 年或 5 年', body: '5 年約每站月費低 12%，但中途解約要付違約金。' },
+      { tag: '據點', title: '是否開設台南直營門市', body: '初期投入 800 萬，預估 18 個月回本；替代方案是先簽經銷店。' }
+    ]
+  });
+  SV.onEnter('s-decision', () => cards.reset());
+})();
+```
+
+---
+
+## 8. 課堂出題：點選項揭曉答案 `[QUIZ]`
+
+講者主持的單題選擇題：點一個選項就揭曉正確答案與解說，每次進入該頁都會重置。這是「台上問、台下舉手、講者點」用的；要**收集每位聽眾的作答**請改用 `audience-poll` 技能（見 SKILL.md〈聽眾即時互動〉）。
+
+```css
+.qz { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-content: center; }
+.qz-opt { position: relative; display: flex; align-items: center; gap: 22px; font-size: 34px; color: var(--ink); background: var(--panel);
+  border: 2px solid var(--line); border-radius: 18px; padding: 30px 34px; cursor: pointer; transition: opacity .3s, border-color .3s, background .3s; }
+.qz-opt i { font-style: normal; flex: none; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); font-size: 26px; font-weight: 800; }
+.qz:not(.done) .qz-opt:hover { border-color: var(--accent2); }
+.qz.done .qz-opt { opacity: .35; }
+.qz.done .qz-opt.ok { opacity: 1; border-color: var(--success); background: rgba(129,199,132,.14); }
+.qz.done .qz-opt.picked:not(.ok) { opacity: 1; border-color: var(--accent); }
+.qz-exp { grid-column: 1 / -1; min-height: 90px; font-size: 28px; line-height: 1.6; color: #c9d1d9; }
+```
+
+```html
+<section id="s-quiz">
+  <div class="frame">
+    <div class="kicker">想一想</div>
+    <h2 class="headline">哪一個通路的達成率<em>最低</em>？</h2>
+    <div class="body"><div class="qz" id="quiz-1"></div></div>
+  </div>
+</section>
+```
+
+```js
+// ===== 測驗（貼一次即可；要放在各頁程式之前）=====
+// options：選項文字；answer：正確選項的索引（0 起算）；explain：揭曉後顯示的解說
+SV.quiz = function (root, cfg) {
+  root.classList.add('qz');
+  function reset() {
+    root.classList.remove('done');
+    root.innerHTML = cfg.options.map((o, i) => `<div class="qz-opt" data-i="${i}"><i>${'ABCDEF'[i]}</i><span>${o}</span></div>`).join('') + '<div class="qz-exp"></div>';
+  }
+  root.addEventListener('click', e => {
+    const el = e.target.closest('.qz-opt'); if (!el || root.classList.contains('done')) return;
+    const right = +el.dataset.i === cfg.answer, ok = root.querySelector(`[data-i="${cfg.answer}"]`);
+    root.classList.add('done'); el.classList.add('picked'); ok.classList.add('ok');
+    root.querySelector('.qz-exp').innerHTML =
+      `<b style="color:var(${right ? '--success' : '--accent'})">${right ? '答對了。' : '答案是 ' + 'ABCDEF'[cfg.answer] + '。'}</b>${cfg.explain || ''}`;
+    if (right) SV.burst(el, { color: 'var(--success)' });
+  });
+  reset();
+  return { reset };
+};
+```
+
+```js
+(function () {
+  const q = SV.quiz(document.getElementById('quiz-1'), {
+    options: ['北區', '中區', '南區', '網路'],
+    answer: 2,
+    explain: '南區只達成 81.6%，主因是對手降價與充電站不足。'
+  });
+  SV.onEnter('s-quiz', () => q.reset());
+})();
+```
+
+---
+
+## 9. 其他圖型怎麼做
 
 本檔沒有現成函式的圖型，照同樣原則手寫：資料物件在上、渲染在下，互動只做「篩選／滑過提示／點選看明細／切換檢視／逐步播放」這五種，數值標籤直接寫在圖上。
 
@@ -732,6 +1076,6 @@ SV.flow = function (root, cfg) {
 |------|---------|---------|
 | 隨時間的變化（月營收、使用人數） | 折線圖 | 一個 `<svg viewBox>` 裡畫 `<polyline>`，點用 `<circle>`，滑過顯示提示框 |
 | 組成比例（預算結構） | 橫向百分比長條 | 比圓餅好讀；一條 100% 長條切成多段，段內寫百分比 |
-| 今年 vs 明年（預算比較） | 並排長條＋「只看增加」篩選 | 用本檔 `SV.barChart`，篩選就是先過濾 `categories` 再 `render()` |
+| 今年 vs 明年（預算比較） | 並排長條＋「只看增加」篩選 | 用本檔 `SV.barChart` 的 `filters`（第 3 節〈兩期比較＋篩選〉） |
 | 區域差異 | 卡片或簡化地圖 | 真的需要地圖才畫 SVG；多數時候四張區域卡更清楚 |
-| 多個選項可點開 | 可展開清單 | 點一項展開說明，其他項收合 |
+| 多個選項可點開 | 可展開清單／卡片 | 用本檔 `SV.picker`（第 7 節） |
