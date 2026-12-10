@@ -1,6 +1,6 @@
 # 🎨 slides-html — 跨 Agent 通用 Skill（html-slides）
 
-> 給定任何主題或內容，自動生成完整的 **Reveal.js HTML 互動簡報** 並部署至 GitHub Pages。
+> 給定任何主題或資料（Word、Excel、PDF、照片），自動生成 **1920×1080 的 Reveal.js HTML 簡報**——一頁一個重點，數字做成可互動圖表，文字濃縮成大數字或一句話——並部署至 GitHub Pages。
 > 支援 **Claude Code / Codex / OpenCode / Antigravity** 四個 Agent，一次安裝到本機已有的每一個。
 
 [![Agent Skill](https://img.shields.io/badge/Agent-Skill-orange)](https://AGENTS.md)
@@ -12,8 +12,11 @@
 
 | 功能 | 說明 |
 |------|------|
-| 🖼 **AI 背景底圖** | 每一頁皆套用 draw skill 生成的霓虹暗色底圖；依內容分群，每 3–5 頁可共用一張 |
-| 😀 **emoji 與圖標** | 預設以 emoji 強化合適的標題與卡片；只有明確要求時才生成客製圖標 |
+| 📊 **互動資訊圖表** | 長條（群組／堆疊、目標線）、甘特圖、流程圖；可篩選、滑過看數值、點選看明細、切換表格、逐步播放 |
+| 🔢 **重點頁動畫** | 一個關鍵數字從 0 跳到實際值、越過目標變色；產品照模糊滑入對焦配主標 |
+| 🧭 **一頁一個重點** | 每頁「一個詞的標題＋一句核心重點」，大綱先替每頁分類成資訊圖表頁或重點頁 |
+| 🖼 **照片與 AI 生圖（選用）** | 使用者照片優先當主視覺；沒照片且需要時才用 draw 技能生圖 |
+| ✨ **展示模式（選用）** | WebGL 粒子連續轉場，像一支發表會影片；明確要求才做 |
 | 💬 **聽眾即時互動** | 交給 `audience-wordcloud`／`audience-poll` 技能產生獨立互動頁，簡報只放一頁 QR Code 連過去 |
 | 🔀 **視覺化演示** | clip-path 滑桿揭露效果；需明確指定才加入 |
 | 🚀 **一鍵部署** | 自動 git init → GitHub 公開 repo → GitHub Pages |
@@ -34,8 +37,9 @@
 | Python 3.8+ | 安裝腳本、去背 | ✅ 必要 |
 | git | 版本控制 | ✅ 必要 |
 | [Pillow](https://pillow.readthedocs.io/) | 圖標裁切與去背 | ⚠️ 使用者明確要求生圖圖標時需要 |
-| `draw` 技能（基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖）| AI 生圖 | ✅ 每頁底圖需要；客製圖標僅在明確要求時生成 |
-| OpenAI API Key | gpt-image-2 生圖 | ✅ 每頁底圖需要；客製圖標僅在明確要求時生成 |
+| `draw` 技能（基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖）| AI 生圖 | ⚠️ 需要 AI 主視覺或客製圖標時才用 |
+| OpenAI API Key | gpt-image-2 生圖 | ⚠️ 同上 |
+| openpyxl 或 pandas | 讀 Excel 資料 | ⚠️ 輸入是 Excel 時需要 |
 | [GitHub CLI (gh)](https://cli.github.com/) | GitHub Pages 部署 | ⚠️ 自動部署需要 |
 
 ### 支援的 Agent 與安裝位置
@@ -104,10 +108,11 @@ cp -r skills/html-slides/ ~/.gemini/config/skills/html-slides/
 ```
 
 Agent 會自動：
-1. 分析簡報需求與內容，列出投影片大綱（每頁均有 `[BG:<背景名稱>]`；emoji 為預設）
+1. 讀取內容與資料（Excel 用程式讀、衍生指標用程式算），列出大綱：每頁一個詞標題、一句核心重點，並標明是資訊圖表頁還是重點頁
 2. **等你確認大綱後**才開始生成
-3. 為每一頁套用 AI 生成底圖（依內容分群重用），並在合適位置使用 emoji；只有明確要求時才生成圖標或視覺化滑桿
-4. 部署至 GitHub Pages 並回傳網址
+3. 組裝互動圖表與重點頁動畫；有照片就用照片當主視覺，需要時才生圖
+4. 在瀏覽器逐頁檢查版面、動畫、互動與數字
+5. 部署至 GitHub Pages 並回傳網址
 
 ---
 
@@ -119,7 +124,8 @@ slides-html/
 ├── scripts/
 │   └── remove_bg.py            # PIL 圖標去背腳本
 └── references/
-    └── reveal-template.md      # Reveal.js HTML 模板 + CSS 元件庫
+    ├── reveal-template.md      # 1920×1080 Reveal.js 骨架與頁面框架
+    └── chart-patterns.md       # 互動圖表與重點頁元件（長條、甘特、流程、大數字、照片主視覺）
 ```
 
 ---
@@ -139,15 +145,21 @@ slides-html/
 
 ## 🛠 功能詳細說明
 
-### 底圖生成 [BG]
-- **每頁必用**：所有投影片都會套用 AI 生成底圖；同一章節或相近內容的 3–5 頁可共用一張。
-- 預設生成 `ceil(投影片總數 / 4)` 張，最少 1 張、最多 6 張，再依章節數微調。
-- 使用 `draw.py`（gpt-image-2 模型）生成 1536×1024 橫式底圖
-- 設計風格：深暗色系、霓虹發光效果、無文字
-- 透明度：封面 30–40%，一般頁 12–18%
+### 資訊圖表頁 [DATA]
+- 元件在 `references/chart-patterns.md`：`SV.barChart`（群組／堆疊長條、目標線、檢視切換、表格）、`SV.gantt`（部門篩選、前置工作、扣假日的工作天數、今天線）、`SV.flow`（分流、情境切換、逐步播放）
+- 原生 HTML／CSS／JS 繪製，不依賴圖表函式庫；做新簡報只改資料物件
+- 每張圖底部標註資料來源與計算方式
+
+### 重點頁 [HERO]
+- 大數字：從 0 跳到實際值，長條同步填滿，越過目標變色並爆出光點
+- 照片主視覺：照片模糊滑入、對焦，主標數字跳到定位；4 秒內跑完，每次進入該頁重播
+
+### 照片與 AI 生圖 [IMG]
+- **選用**：使用者照片優先；需要主視覺卻沒有照片時，才用 `draw.py`（gpt-image-2）生成 1536×1024 圖片
+- 圖片當主視覺使用，不做低透明度壁紙；資訊圖表頁不放背景圖
 
 ### emoji 與圖標系統 [ICON]
-- **預設**：在標題、卡片、流程節點與短標籤使用語意相符的 emoji；避免在每個句子堆疊 emoji。
+- **預設不放 emoji**；使用者要求或輕鬆場合才在短標籤用。
 - **明確要求才生成圖標**：一次生成「圖標總表」→ PIL 等分裁切 → 亮度閾值去背 → 嵌入 HTML 並搭配 `drop-shadow` 發光效果。
 
 ### 互動頁 QR Code [QR]

@@ -1,36 +1,55 @@
 ---
 name: html-slides
 description: |
-  給定任何簡報需求或內容（主題、文字、提案、會議內容、活動資訊、報告、PDF、教材或口述需求），自動生成完整的 Reveal.js HTML 互動簡報並部署至 GitHub Pages。
+  給定任何簡報需求或內容（主題、文字、提案、會議內容、活動資訊、報告、Word、Excel、PDF、教材、照片或口述需求），自動生成 1920×1080 的 Reveal.js HTML 簡報並部署至 GitHub Pages。
 
-  提供四種視覺/互動強化：
-  1. AI 生成背景底圖（draw 技能，data-background-image）
-  2. 扁平化圖標（僅在使用者明確要求時，以 draw 技能 + PIL 裁切去背生成）
-  3. CSS 微互動（卡片滑過發光／浮起、流程節點滑過輕微抖動）
-  4. 滑桿視覺化演示（clip-path 揭露，適合前後對比內容）
+  核心原則：一頁只講一個重點，每頁是「一個詞的標題＋一句核心重點」，頁面分兩種：
+  1. 資訊圖表頁：有數字、進度、流程的內容做成可互動圖表（長條、甘特、流程圖等；可篩選、滑過看數值、點選看明細、切換表格、逐步播放）
+  2. 重點頁：文字內容濃縮成一個關鍵數字、一兩句話或一張主視覺照片，搭配進場動畫（數字跳動、越過目標變色、照片對焦滑入）
 
+  選用強化：AI 生圖（主視覺或背景，draw 技能）、扁平化圖標、滑桿前後對比、WebGL 粒子展示模式（皆須使用者要求或內容確實需要）。
   聽眾即時互動（文字雲、投票）不由本 Skill 產生，改用 `audience-wordcloud`／`audience-poll` 技能產生獨立頁面，簡報只放一頁 QR Code 連過去。
 
-  預設為每一頁簡報套用 AI 生成底圖，並依內容分群重用底圖；在標題、段落標籤、重點卡與流程節點等合適位置使用 emoji；為卡片與流程節點加入節制的 CSS 微互動。預設不得加入點擊按鈕、點擊後動畫、或左下角的互動操作提示。只有使用者明確要求圖標、生圖圖示、可點擊效果或視覺化滑桿時，才可加入對應功能。
-
-  當使用者說「幫我做 HTML 簡報」「把這份內容轉成互動簡報」「做 Reveal.js 簡報」「做成投影片」「做一份提案／活動／課程簡報」，或提供任何內容並要求轉成簡報格式時，務必使用此 Skill。即使使用者未明確說「互動」或「HTML」，只要目的是產出可展示的簡報，也應觸發此 Skill。
+  當使用者說「幫我做 HTML 簡報」「把這份內容轉成互動簡報」「做 Reveal.js 簡報」「做成投影片」「做一份提案／活動／課程／報告簡報」「把這份 Excel／Word 做成簡報」，或提供任何內容並要求轉成簡報格式時，務必使用此 Skill。即使使用者未明確說「互動」或「HTML」，只要目的是產出可展示的簡報，也應觸發此 Skill。
 ---
 
 # HTML 智慧簡報生成器
 
-簡報需求／內容 → 分析 → 確認大綱 → 生成 Reveal.js 簡報 → 強化（底圖/圖標/互動/視覺化）→ GitHub Pages 部署
+簡報需求／資料 → 分析與算數 → 確認大綱（每頁分類）→ 生成 1920×1080 Reveal.js 簡報 → 瀏覽器逐頁檢查 → GitHub Pages 部署
+
+**好簡報的標準**（整個流程都以此為準）：
+
+- **一頁一個重點**。塞滿文字、上台照念的頁面一律重做。
+- **一圖勝千言**。有數字就上圖表，沒數字就濃縮成一個大數字、一句話或一張有質感的照片；不要用條列文字頁。
+- **能互動才互動**。互動是為了讓講者在台上回答問題（「南區為什麼掉？」→ 點南區），不是裝飾。
+- **少一點「很 AI」的痕跡**：不堆 emoji、不放跟內容無關的霓虹壁紙、不做千篇一律的四宮格卡片。
 
 ---
 
-## 0. 讀取簡報需求或內容
+## 0. 讀取簡報需求與資料
 
 接受任何形式的輸入：
 
-- **文字 / Markdown**：直接分析，可為教材、提案、會議筆記、活動文案或報告內容
-- **PDF**：用讀檔工具讀取（若有多頁先讀摘要頁）
-- **口述主題**：依主題、受眾與使用情境設計通用的溝通結構
+- **文字 / Markdown / Word / PDF**：讀出全文，找出段落結構（例如「總結、市場變化、問題與原因、策略、待決事項」）
+- **Excel / CSV**：**用程式讀**（Python `openpyxl`／`pandas`），不要憑印象轉述；列出每個工作表的欄位與資料範圍
+- **照片**（產品照、現場照）：記下檔名與畫面內容，優先當成重點頁的主視覺
+- **口述主題**：依主題、受眾與使用情境設計溝通結構
 
-若資訊不足，不要詢問，直接以通用簡報脈絡補充（開場→背景／問題→核心訊息→下一步→結論）。只有在內容明確是教材時，才改用教學脈絡（引言→概念→範例→練習／互動→結論）。
+若資訊不足，不要詢問，直接以合適的敘事結構補充：
+
+| 情境 | 敘事順序 |
+|------|---------|
+| 營運報告、檢討 | 結果 → 原因 → 行動 → 需要的決策 |
+| 提案、募資 | 問題 → 方案 → 效益 → 請求 |
+| 產品、活動介紹 | 亮點 → 細節 → 時程 → 行動呼籲 |
+| 教材 | 引言 → 概念 → 範例 → 練習 → 結論 |
+
+### 數字的來源（硬規則）
+
+- 簡報上的**每一個數字都必須能追溯到使用者的資料**；不可編造、不可四捨五入到改變意思。
+- 需要衍生指標（達成率＝實際 ÷ 目標、年增率、占比、工作天數）時，**用程式算**，並在大綱標明「計算值」與公式。
+- 指標方向要對：越低越好的指標（離職率、客訴數、成本）達成率改用「目標 ÷ 實際」，或直接標示「低於目標＝達標」。
+- 資訊圖表頁底部放一行 `.source`，寫資料來源檔名與計算方式。
 
 ---
 
@@ -41,36 +60,44 @@ description: |
 ```
 ## 📋 簡報大綱草稿（共 N 頁）
 
-| 頁碼 | 標題 | 內容摘要 | 功能標記 |
-|------|------|----------|----------|
-| 1    | 封面 | 簡報標題、提案人或活動資訊 | [BG:bg-cover] |
-| 2    | 背景與目的 | 說明此簡報要解決的問題或帶來的價值 | [BG:bg-context] |
-| 3    | 三大重點 | 以 ✨、🧭、📈 區分三個核心概念 | [BG:bg-context] |
-| 4    | 前後對比 | A 方案與 B 方案的差異 | [BG:bg-comparison] |
-...
-
-**功能標記說明**
-- [BG:<背景名稱>] 背景底圖（draw 技能，暗色風格；每頁必填，可重用）
-- emoji：預設用於合適的標題、標籤、卡片與流程節點
-- [HOVER] CSS 微互動：卡片滑過發光／浮起、流程節點滑過輕微抖動（預設啟用）
-- [ICON] 扁平化圖標（僅在使用者明確要求生圖圖標時）
-- [QR:<用途>] 連到外部互動頁的 QR Code 頁（文字雲／投票；僅在使用者明確要求時）
-- [VIZ] 滑桿視覺化演示（clip-path；僅在使用者明確要求時）
+| 頁 | 標題（一個詞） | 核心重點（一句話） | 頁型 | 呈現方式 | 資料來源 |
+|----|------|------|------|------|------|
+| 1 | 封面 | 2026 Q4 營運檢討 | [COVER] | 標題＋產品照 | — |
+| 2 | 總結 | 第四季營收達成 99.4% | [HERO:數字] | 99.4% 跳動＋目標線 | Word §1 |
+| 3 | 通路 | 北區與網路超標，南區落後最多 | [DATA:長條] | 達成率／年增率切換、點通路看明細 | Excel 業績（達成率為計算值） |
+| 4 | 缺口 | 南區只達成 81.6% | [HERO:數字] | 大數字＋三個原因 | Word §3 |
+| 5 | 決策 | 三件事需要主管拍板 | [DATA:清單] | 點卡片展開說明 | Word §5 |
 
 請確認大綱，或說明要調整的地方。
 ```
 
-### 功能標記的決策原則
+### 每頁怎麼分類
 
-**預設規則：** 每一頁都必須帶有 `[BG:<背景名稱>]`，而且必須在輸出的 HTML 套用對應的 AI 生成底圖；相鄰或同一章節的投影片可以共用同一張底圖。預設以語意相符的 emoji 強化關鍵標籤與卡片，但不在每個句子或項目符號都堆疊 emoji；適合的卡片與流程節點套用 `[HOVER]` 微互動。不得因簡報題材自行加入 `[ICON]`、點擊按鈕／點擊動畫、`[QR:*]` 或 `[VIZ]`，也不得在左下角加入「滑過」「點按」等操作提示。只有使用者明確提出生圖圖標、可點擊效果、文字雲、投票、滑桿，或要求可拖曳的前後對比時，才能標記並生成；確認大綱時也要清楚列出這項使用者要求。
+| 頁型 | 什麼內容 | 呈現方式 | 元件 |
+|------|---------|---------|------|
+| `[DATA:長條]` | 多類別比較、目標達成、組成（堆疊） | 群組／堆疊長條＋目標線 | `SV.barChart` |
+| `[DATA:甘特]` | 工作分配、時程、里程碑 | 甘特圖＋今天線＋工作天數 | `SV.gantt` |
+| `[DATA:流程]` | 作業規定、審核流程、分流 | 流程圖＋情境切換＋逐步播放 | `SV.flow` |
+| `[DATA:其他]` | 趨勢、比例、地區、可展開清單 | 折線、百分比長條、卡片、展開清單 | 見 `chart-patterns.md` 第 6 節 |
+| `[HERO:數字]` | 一個能代表整段內容的數字 | 數字從 0 跳到實際值，可加目標線 | `chart-patterns.md` 第 1 節 |
+| `[HERO:照片]` | 產品、場景、人物 | 照片當主視覺＋一個主標＋一段副標 | `chart-patterns.md` 第 2 節 |
+| `[HERO:金句]` | 立場、定位、結論 | 一兩句話大字置中 | `reveal-template.md` 金句頁 |
+| `[COVER]`／`[END]` | 封面、封底 | 標題、一句話、日期 | `reveal-template.md` |
 
-| 標記 | 觸發條件 | 每份簡報目標數量 |
-|------|----------|-----------------|
-| [BG:<背景名稱>] | 每一頁；依章節、敘事轉折與視覺調性分群 | 每頁 1 個標記；通常每 3–5 頁共用 1 張底圖 |
-| [HOVER] | 重點卡、引用框、比較卡、行動卡與流程節點 | 預設啟用；每頁 1–4 個合適元素 |
-| [ICON] | 使用者明確要求生圖圖標、圖示組或不用 emoji 的客製圖示 | 預設 0 頁；有要求時 1–3 頁 |
-| [QR:<用途>] | 使用者明確要求文字雲、投票或其他聽眾即時互動 | 預設 0 頁；每個互動頁 1 頁 |
-| [VIZ] | 使用者明確要求滑桿或可拖曳的對比演示 | 預設 0 頁；有要求時 0–1 頁 |
+**標題與重點的寫法**：
+- 標題（`.kicker`）是**一個詞**：「總結」「通路」「缺口」「策略」。
+- 核心重點（`.headline`）是**一句結論**，建議 20 字內、最多一行半；用 `<em>` 標出最關鍵的詞或數字。寫「南區只達成 81.6%」，不寫「各區達成率分析」。
+- 長段文字的頁要**濃縮**：從整段內容挑出最有衝擊力的一個數字當主標（例如規格書裡的「0–100 加速 2.9 秒」），其他重點寫成副標；挑不出數字就寫成一兩句話。
+
+### 選用標記（大綱裡另外列出，沒要求就不加）
+
+| 標記 | 何時加 |
+|------|-------|
+| `[IMG:<來源>]` | 頁面要用圖：使用者照片優先；沒有照片且這頁需要主視覺時，才用 draw 技能生成（見第 6 節） |
+| `[ICON]` | 使用者明確要求生圖圖標、圖示組或不用 emoji 的客製圖示 |
+| `[QR:<用途>]` | 使用者明確要求文字雲、投票或其他聽眾即時互動 |
+| `[VIZ]` | 使用者明確要求滑桿或可拖曳的前後對比 |
+| `[SHOW]` | 使用者明確要求「像發表會影片」「3D」「粒子」「越炫越好」（見第 9 節） |
 
 ---
 
@@ -78,34 +105,90 @@ description: |
 
 使用者確認後：
 
-1. 建立專案目錄：`<當前工作目錄>/<簡報英文短名>/`
-2. 建立 `images/` 子目錄
-3. 生成 `index.html`（完整 Reveal.js 骨架）
+1. 建立專案目錄：`<當前工作目錄>/<簡報英文短名>/`（kebab-case，例如 `q4-review`）
+2. 建立 `images/` 子目錄，把使用者提供的照片複製進去（檔名改成英文短名）
+3. 讀取 `references/reveal-template.md` 生成 `index.html` 骨架，再從 `references/chart-patterns.md` 取用需要的元件
 
-讀取 `references/reveal-template.md` 獲得：完整 CSS 變數、元件樣式、Reveal.js 初始化程式碼。
+**固定規格**（模板已設定好，不要改掉）：
+- 單一 `index.html`（圖片放 `images/`），畫布 **1920×1080**，隨視窗等比縮放、不捲動
+- 空白鍵／方向鍵換頁，右下角頁碼，不顯示 Reveal 的方向箭頭
+- 元件尺寸一律以 px（1920×1080 畫布）計
 
-**命名規則：**
-- 專案目錄：kebab-case 英文（`ai-course`、`math-lesson`）
+**組裝元件的規則**：
+- `chart-patterns.md` 第 0 節共用工具（CSS＋`SV` 工具）有用到元件就要貼，而且 JS 要放在 Reveal 初始化**之後**
+- 渲染函式（`SV.barChart`／`SV.gantt`／`SV.flow`）每份簡報只貼一次，放在各頁程式**之前**
+- 每頁的程式只改資料物件；渲染邏輯不夠用時才改函式，**改了要回寫 `chart-patterns.md`**，讓下一份簡報也受益
+- 每個有動畫或圖表的 `<section>` 都要有唯一的 `id`，用 `SV.onEnter(id, fn)` 讓每次進入該頁都重播動畫
 
 **調色盤（所有簡報統一使用）：**
 ```
---accent:  #e8643a   橘紅（主強調）
---accent2: #4fc3f7   青（次強調）
---success: #81c784   綠（正面）
---warn:    #ffb74d   琥珀（提示）
-背景：     #0d1117 ~ #1a1a2e（深暗色）
+--accent:  #e8643a   橘紅（主強調、目標線、要注意的數字）
+--accent2: #4fc3f7   青（次強調、選取狀態）
+--success: #81c784   綠（達標、正面）
+--warn:    #ffb74d   琥珀（未達標、提示）
+背景：     #0d1117 ~ #1b2540 深色漸層
 ```
 
 ---
 
-## 3. 生成背景底圖 [BG]（每頁必填）
+## 3. 資訊圖表頁 `[DATA:*]`
 
-### 背景策略設定（預設啟用）
+照 `chart-patterns.md` 的元件做。版面固定是「`.kicker` → `.headline` → 圖表（左，佔大部分）＋明細面板（右）」，流程圖改成「流程在上、明細在下」（`.body.col`）。
 
-- **套用範圍**：每一頁投影片都必須使用 AI 生成底圖；不能留下純色、未設定 `data-background-image` 的投影片。
-- **重用策略**：以敘事章節與視覺調性分群，通常每 3–5 頁共用一張。封面、章節轉換或結尾只有在視覺目的不同時才另生成。
-- **生成數量**：預設為 `ceil(投影片總數 / 4)` 張，最少 1 張、最多 6 張；可依實際章節數微調。先列出「背景名稱 → 套用頁碼 → prompt」對照表，再生成。
-- **套用方式**：同一個背景群組內的每個 `<section>` 都要寫入相同的 `data-background-image` 路徑。
+**允許、而且鼓勵的互動**（只限資訊圖表頁）：
+1. **篩選**：點部門／通路／季別，其他變淡或隱藏
+2. **滑過提示**：滑到長條、工作項目上顯示精確數值與補充資訊
+3. **點選看明細**：點類別，右側明細面板換成這一項的數字與說明
+4. **切換檢視**：達成率 ↔ 年增率、圖表 ↔ 表格、全部 ↔ 只看增加
+5. **逐步播放**：流程從第一步依序亮起
+
+**規則**：
+- 控制按鈕本身就是提示，**不要**另外寫「請點選」「滑過看更多」之類的操作說明
+- 頁面一打開，**不需要任何操作就能讀懂結論**：預設狀態就要選好最有說服力的那一項（例如明細面板預設顯示問題最大的那一區）
+- 互動只用上面五種，不做彈跳視窗、拖曳排序、遊戲化
+- 點完按鈕要能繼續用空白鍵換頁（共用工具已處理按鈕失焦）
+
+---
+
+## 4. 重點頁 `[HERO:*]`
+
+- **一頁只有一個主角**：一個大數字、一句話或一張照片，旁邊最多一段副標
+- 數字頁用 `chart-patterns.md` 第 1 節：數字從 0 跳到實際值；有目標時加目標線，越過目標變色並爆出光點
+- 照片頁用第 2 節：照片模糊滑入、對焦、背後亮光，主標數字跳到定位
+- 動畫控制在 **4 秒內**跑完，之後畫面靜止；每次進入該頁都重播
+- 沒有照片、也沒有可用數字的內容，用金句頁（大字一兩句話），不要退回條列文字
+
+---
+
+## 5. CSS 微互動 [HOVER]
+
+卡片、清單項目、流程節點可以加節制的滑過效果（微幅上移、邊框變亮），讓講者指到哪裡、哪裡就亮：
+
+- **不要套用**：整張投影片、正文段落、頁尾或純裝飾元素
+- **無障礙**：模板已有 `prefers-reduced-motion`；觸控裝置沒有 hover 時，內容仍須完全可讀
+- **非資訊圖表頁**不加 `<button>`、`onclick` 等點擊互動（使用者明確要求時例外）
+
+```css
+.interactive { transition: transform .24s ease, box-shadow .24s ease, border-color .24s ease; }
+@media (hover: hover) {
+  .interactive:hover {
+    transform: translateY(-6px);
+    border-color: rgba(79,195,247,.9);
+    box-shadow: 0 0 0 1px rgba(79,195,247,.2), 0 0 28px rgba(79,195,247,.3), 0 18px 34px rgba(0,0,0,.32);
+  }
+}
+```
+
+---
+
+## 6. 圖片：照片與 AI 生圖 `[IMG]`（選用）
+
+圖片不再是每頁必備。原則：
+
+- **使用者給的照片優先**：產品照、現場照、街景，直接當重點頁或封面的主視覺（滿版或半版），不要壓成 0.15 透明度的壁紙。
+- **AI 生圖只在「這頁需要主視覺、但沒有照片」時用**：例如抽象概念的封面、章節轉場。生成的圖同樣當主視覺用。
+- **資訊圖表頁不放背景圖**：圖表本身就是主角，背景用模板的深色漸層。
+- 照片上要壓文字時，用漸層遮罩保住可讀性（見 `reveal-template.md`〈選用：AI 底圖或照片當背景〉）。
 
 <a id="resolve-draw"></a>
 
@@ -142,51 +225,29 @@ draw_script="$(find "$draw_dir" -name 'draw.py' 2>/dev/null | head -1)"
 |---------|--------|
 | 找到資料夾 ＋ 找到腳本 | 用下面的 CLI 指令，`<生圖腳本路徑>` 填 `$drawScript` |
 | 找到資料夾、**沒有腳本** | 該 Agent 的生圖是內建的（例如 Codex 的 Image Gen）。**不要跑 CLI**，改為載入 `$drawName` 技能、以自然語言要求同樣規格 |
-| **找不到任何 draw 資料夾** | 停下來告訴使用者：這個 Agent 還沒安裝生圖技能，底圖與圖標功能無法使用；請先安裝基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖 |
+| **找不到任何 draw 資料夾** | 停下來告訴使用者：這個 Agent 還沒安裝生圖技能，生圖與圖標功能無法使用（照片與圖表不受影響）；請先安裝基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖 |
 
-先依背景群組呼叫 draw 技能；不同群組可平行執行：
+確定要生圖的頁，呼叫 draw 技能（多張可平行執行）：
 
 ```bash
-python "<生圖腳本路徑>" \
-  "<底圖 prompt>" \
-  --size 1536x1024 --quality low \
-  --name <background-slug> \
-  --outdir "<專案目錄>/images"
+python "<生圖腳本路徑>"   "<圖片 prompt>"   --size 1536x1024 --quality low   --name <image-slug>   --outdir "<專案目錄>/images"
 ```
 
-> 走自然語言那條路時，規格是：1536×1024 橫式、深暗霓虹配色、無文字；生成後把圖片複製到 `<專案目錄>/images/<background-slug>.png` 再往下走。
+> 走自然語言那條路時，規格是：1536×1024 橫式、無文字；生成後把圖片複製到 `<專案目錄>/images/<image-slug>.png` 再往下走。
 
-**底圖 Prompt 設計原則：**
-- 深暗色系（deep navy、dark space、#0d1117 背景）
-- 無文字
-- 與投影片主題有關但抽象（概念視覺化，非字面圖示）
-- 霓虹/發光效果，配合主題色
-- 例：AI 課程封面 → `"deep navy background, glowing neural network nodes and light trails, cinematic wide, no text, abstract tech art"`
+**Prompt 設計原則：**
+- 要有**具體的主體與場景**（產品、人物、地點、物件），不要只有抽象光線與線條
+- 無文字；構圖留出放標題的空白區（例如 "subject on the right, empty dark space on the left"）
+- 色調配合深色版面與調色盤，但不必每張都是霓虹風
+- 例：電動機車營運報告封面 → `"electric scooter parked on a rainy Taipei street at dusk, cinematic, shallow depth of field, subject on the right, dark negative space on the left, no text"`
 
-每一個 HTML section 都要加上：
-```html
-<section data-background-image="images/<background-slug>.png"
-         data-background-opacity="0.15"
-         data-background-size="cover">
-```
+## 6-1. emoji 與圖標 [ICON]
 
-透明度建議：封面與結尾 0.3–0.4；一般頁 0.12–0.18。即使同一張底圖被重用，每頁仍須依內容調整透明度以維持文字可讀性。
+### emoji：預設少用
 
----
+預設**不放** emoji。只有在使用者要求、或受眾是學生等輕鬆場合時，才在短標籤（例如 `✅ 達標`、`⚠️ 風險`）用 1 個語意相符的 emoji；標題、段落與每張卡片都不加。
 
-## 4. emoji 與圖標系統 [ICON]
-
-### 4-1 預設：使用 emoji
-
-在不影響專業語氣與可讀性的前提下，於下列位置使用 1 個語意相符的 emoji：
-
-- 投影片標題旁的主題提示（例如 `📊 關鍵數字`）
-- 重點卡、流程節點與段落標籤
-- 正向／警示／行動呼籲的短標籤（例如 `✅`、`⚠️`、`🚀`）
-
-不要把 emoji 用於每個句子、長段落或純裝飾；使用者要求無 emoji、極簡風格，或明確要求生圖圖標時，優先服從使用者。
-
-### 4-2 僅在明確要求時：生成圖標總表
+### 僅在明確要求時：生成圖標總表
 
 只有使用者明確要求圖標、生圖圖示、圖示組，或指定不用 emoji 時，才執行下列生成與去背流程。
 
@@ -202,7 +263,7 @@ python "<生圖腳本路徑>" \
 
 先用讀檔／看圖工具確認圖標總表品質，再裁切。（沒有 CLI 腳本的 Agent 同上，改用解析到的生圖技能以自然語言生成圖標總表。）
 
-### 4-3 裁切 + 去背
+### 裁切 + 去背
 
 執行（複製 `scripts/remove_bg.py` 到專案目錄，或用內聯 Python）：
 
@@ -228,55 +289,14 @@ for i, name in enumerate(icons):
 
 然後執行去背（`scripts/remove_bg.py`）。
 
-### 4-4 嵌入 HTML
+### 嵌入 HTML
 
-- 在使用者明確要求的圖標頁，以 `<img src="images/icon_name.png">` 取代該位置的 emoji
-- adv-card 統一用 `border-top: 4px solid var(--accent2)` + `text-align: center`
+- 在使用者明確要求的位置放 `<img src="images/icon_name.png" style="width:96px;height:96px;object-fit:contain">`
 - 圖標 img 加 `filter: drop-shadow(0 0 10px rgba(79,195,247,0.6))`
 
 ---
 
-## 5. CSS 微互動 [HOVER]（預設啟用）
-
-在不改變簡報敘事、也不增加操作負擔的前提下，對適合的 HTML 元件加上滑過效果：
-
-- **適用元素**：重點卡、比較卡、引用框、行動卡，以及流程節點。
-- **卡片效果**：滑過時微幅上移、邊框變亮並產生青色光暈。
-- **流程節點效果**：滑過時輕微左右抖動，搭配短暫光暈；不得持續自動晃動。
-- **不要套用**：整張投影片、密集表格、正文段落、頁尾或純裝飾元素。
-- **無障礙**：提供 `prefers-reduced-motion` 降低動態效果；觸控裝置沒有 hover 時，內容仍須完全可讀。
-- **禁止預設**：不加 `<button>`、`onclick`、`addEventListener('click', ...)`、點擊後脈衝動畫，或左下角的「滑過／點按」操作說明。這些只在使用者明確要求可點擊互動時才可加入。
-
-建議 CSS：
-
-```css
-.interactive {
-  transition: transform .24s ease, box-shadow .24s ease,
-              border-color .24s ease, background .24s ease;
-}
-@media (hover: hover) {
-  .interactive:hover {
-    transform: translateY(-7px);
-    border-color: rgba(79,195,247,.92);
-    box-shadow: 0 0 0 1px rgba(79,195,247,.2),
-                0 0 29px rgba(79,195,247,.34),
-                0 18px 34px rgba(0,0,0,.32);
-  }
-  .flow .step:hover { animation: shake .38s ease-in-out; }
-}
-@keyframes shake {
-  0%,100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
-}
-```
-
----
-
-## 6. 聽眾即時互動 [QR]（文字雲／投票）
+## 7. 聽眾即時互動 [QR]（文字雲／投票）
 
 **本 Skill 不再自行嵌入 Firebase 互動元件。**文字雲與投票改由專門的技能產生**獨立的互動頁**，簡報只放一頁 QR Code 連過去：
 
@@ -298,10 +318,12 @@ for i, name in enumerate(icons):
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <section id="slide-qr-wordcloud">
-  <h2>一起來玩文字雲 ☁️</h2>
-  <p style="font-size:0.5em; color:#8b949e;">拿手機掃描，輸入你想到的關鍵字</p>
-  <div id="qr-wordcloud" style="width:300px; margin:0.6em auto; padding:16px; background:#fff; border-radius:16px;"></div>
-  <p style="font-size:0.38em; color:#666; word-break:break-all;" id="qr-wordcloud-url"></p>
+  <div class="frame" style="align-items:center; justify-content:center; text-align:center;">
+    <div class="kicker">互動</div>
+    <h2 class="headline" style="margin-bottom:16px;">拿出手機，一起寫下關鍵字</h2>
+    <div id="qr-wordcloud" style="width:460px; padding:24px; background:#fff; border-radius:24px;"></div>
+    <p style="font-size:24px; color:var(--muted); word-break:break-all; margin-top:24px;" id="qr-wordcloud-url"></p>
+  </div>
 </section>
 
 <script>
@@ -312,7 +334,7 @@ for i, name in enumerate(icons):
     window.addEventListener('DOMContentLoaded', () => {
       const box = document.getElementById('qr-wordcloud');
       if (typeof QRCode === 'undefined' || !box) return;
-      new QRCode(box, { text: URL_, width: 268, height: 268, correctLevel: QRCode.CorrectLevel.M });
+      new QRCode(box, { text: URL_, width: 412, height: 412, correctLevel: QRCode.CorrectLevel.M });
     });
   })();
 </script>
@@ -322,7 +344,7 @@ for i, name in enumerate(icons):
 
 ---
 
-## 7. 視覺化演示 [VIZ]
+## 8. 視覺化演示 [VIZ]
 
 滑桿屬於明確選用功能；沒有使用者要求時，不生成滑桿 HTML、CSS 或 JavaScript。
 
@@ -351,7 +373,34 @@ document.getElementById('viz-slider').addEventListener('input', function() {
 
 ---
 
-## 8. 部署到 GitHub Pages
+## 9. 展示模式 [SHOW]（選用，明確要求才做）
+
+使用者要「像一支發表會影片」「3D」「粒子」「越炫越好」時才啟用。做法：
+
+- 用 Three.js（CDN）在所有投影片**背後放一個常駐的 WebGL canvas**，同一團粒子貫穿整份簡報
+- 監聽 Reveal 的 `slidechanged`，每換一頁就讓粒子補間成下一頁的形狀：達成率 → 光環、月營收 → 長條、區域業績 → 簡化地圖、數字 A 散開重組成數字 B
+- 前景的文字與數值仍用一般 HTML（可讀、可選取、數字可核對），粒子只負責形狀與轉場
+- 一頁可以拆成多個 Reveal fragment 或子頁，讓同一個畫面分段演進
+- 必須提供退路：偵測不到 WebGL 或 `prefers-reduced-motion` 時，隱藏 canvas，簡報照常可用
+- 這個模式很耗時，開始前先告訴使用者預計會比一般簡報久很多，以及檔案會變大
+
+---
+
+## 10. 瀏覽器逐頁檢查（部署前必做）
+
+用本機 HTTP 伺服器開簡報（`python -m http.server`；`file://` 開啟時 CDN 與部分瀏覽器工具會失效），在瀏覽器裡逐頁檢查：
+
+1. **主控台沒有錯誤**
+2. **每頁都在 1920×1080 內**：標題沒被擠成三行、圖表與明細面板沒有溢出或重疊、數值標籤沒有互相疊在一起
+3. **動畫**：進入頁面會播、離開再回來會重播、4 秒內跑完
+4. **互動**：每個按鈕點一次；點完按鈕後按空白鍵仍能換頁；滑過提示框會出現也會消失
+5. **數字核對**：抽查每張圖的數字與原始資料一致，計算值重算一次
+
+發現問題就修正後重新檢查；修正如果是元件本身的問題，一併回寫 `references/chart-patterns.md`。
+
+---
+
+## 11. 部署到 GitHub Pages
 
 ```bash
 cd "<專案目錄>"
@@ -378,17 +427,21 @@ gh api repos/<帳號>/<repo-name>/pages \
 
 ---
 
+---
+
 ## 執行順序與平行化建議
 
 ```
-Phase 0: 讀取簡報需求或內容
-Phase 1: 輸出大綱 → 等待確認 ← 必須停在這裡
-Phase 2: 生成 HTML 骨架
-Phase 3+4: 可平行（底圖生成 + 僅在要求圖標時才生成圖標）
-Phase 5: 為合適卡片與流程節點加入預設 CSS 微互動
-Phase 6: 僅在明確要求時，用 audience-wordcloud／audience-poll 技能產生互動頁，並加一頁 QR
-Phase 7: 僅在明確要求時，寫入 VIZ 滑桿
-Phase 8: 確認一切完成後才 push
+Phase 0: 讀取需求與資料；Excel 用程式讀、衍生指標用程式算
+Phase 1: 輸出大綱（每頁一個詞標題＋一句重點＋頁型）→ 等待確認 ← 必須停在這裡
+Phase 2: 生成 HTML 骨架，複製照片到 images/
+Phase 3+4: 資訊圖表頁與重點頁（照 chart-patterns.md 組裝）
+Phase 6: 僅在需要主視覺且沒有照片時生圖；僅在要求時生成圖標（可與 Phase 3+4 平行）
+Phase 7: 僅在明確要求時，用 audience-wordcloud／audience-poll 技能產生互動頁，並加一頁 QR
+Phase 8: 僅在明確要求時，寫入 VIZ 滑桿
+Phase 9: 僅在明確要求時，做展示模式
+Phase 10: 瀏覽器逐頁檢查＋數字核對
+Phase 11: 確認一切完成後才 push
 ```
 
 ---
@@ -397,6 +450,7 @@ Phase 8: 確認一切完成後才 push
 
 | 檔案 | 用途 |
 |------|------|
-| `references/reveal-template.md` | Reveal.js HTML 完整模板、CSS 元件庫 |
+| `references/reveal-template.md` | 1920×1080 Reveal.js 骨架、頁面框架（`.frame`／`.kicker`／`.headline`）、封面、封底、金句頁 |
+| `references/chart-patterns.md` | 資訊圖表與重點頁元件：共用工具 `SV`、大數字跳動、照片主視覺、長條圖、甘特圖、流程圖 |
 | `audience-wordcloud`／`audience-poll` 技能 | 聽眾即時互動頁（文字雲／投票），本 Skill 只放 QR 連過去 |
 | `scripts/remove_bg.py` | PIL 圖標去背腳本（對 images/icon_*.png 執行） |
