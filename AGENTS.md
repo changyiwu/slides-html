@@ -33,7 +33,6 @@
 
 - 簡報產出放 `output/<簡報英文短名>/`。教材、API 金鑰、服務帳戶憑證不進 git。
 - 不替這個專案部署 GitHub Pages、不另建 repo，除非使用者明確要求。不用 force push。
-- `gh` 指令一律加 `--repo changyiwu/slides-html`：這是 fork，不加會解析到 `upstream`。
 - `git worktree prune` 卡在 `Should I try again? (y/n)` 時不要硬跑（雲端硬碟同步或 Agent 自己的 cwd 抓著檔案）：跳出、暫停同步，直接刪 `.git/worktrees/<名稱>`。
 - 更新 Obsidian 專案筆記時不寫 `02-知識庫/log.md`。
 
