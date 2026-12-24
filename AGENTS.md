@@ -12,7 +12,7 @@
 
 <!-- 目前無固定時程 -->
 
-## 目標與路線圖
+## 待辦
 
 - [x] 階段一：Skill 初始化與規則調整（每頁 AI 生成底圖、emoji 預設視覺提示、卡片 hover 微互動）
 - [x] 階段二：移除上游 Firebase demo 硬編碼 key，建立 fork 並推送 `origin/main`
@@ -46,14 +46,6 @@ slides-html/
 └─ LICENSE
 ```
 
-## 同步層級（本專案初始化至第 3 層級）
-
-| 層級 | 平台 | 位置 | 讀取時機 |
-|------|------|------|---------|
-| L1 | 本地（GDrive） | `AGENTS.md`＋`handoff.md` | 每個 session |
-| L2 | GitHub | https://github.com/changyiwu/slides-html （公開） | 指定時 |
-| L3 | Obsidian | `slides-html/專案工作流程.md` | 有需要時 |
-
 ## 三個檔案的職責（依「時效性」分家，不是依「詳細程度」）
 
 | 檔案 | 時效 | 寫入方式 | 放什麼 |
@@ -68,6 +60,7 @@ slides-html/
 
 ## 工作約定
 
+- 同步：GitHub `changyiwu/slides-html`（公開）；Obsidian 筆記 `slides-html/專案工作流程.md`。
 - 任何 Agent、任何電腦：**開工先讀 `handoff.md`，收工必更新 `handoff.md`**
 - 修改共用檔案前先讀最新內容，避免覆蓋其他 Agent 的變更
 - **`skills/html-slides/` 改完用 `python install.py` 或位元組複製的同步工具都可以**：生圖技能改為執行時解析（見〈設計決策〉），源檔不再有 `{{DRAW_*}}` 占位符，四家副本是同一份 bytes，安裝時也不再注入任何東西。**`install.py` 仍有 `input()`，在沒有 stdin 的 agent 環境會 `EOFError` 中斷**；那種情況改用位元組複製，複製後逐檔 hash 比對
