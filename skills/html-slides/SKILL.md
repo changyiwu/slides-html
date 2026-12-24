@@ -201,7 +201,7 @@ description: |
 
 #### 先解析本機的生圖技能（每次工作階段做一次，結果沿用）
 
-各家 Agent 的生圖技能安裝名不同（`claude-draw`／`codex-draw`／`opencode-draw`／`antigravity-draw`），所以**不要寫死路徑**，執行時現找：本技能所在資料夾的**上一層**就是這個 Agent 的全域技能目錄，在裡面找名稱含 `draw` 的資料夾。
+生圖技能（[agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 `draw`）裝在各家 Agent 自己的全域技能目錄，位置與腳本形態不一定相同，所以**不要寫死路徑**，執行時現找：本技能所在資料夾的**上一層**就是這個 Agent 的全域技能目錄，在裡面找名稱含 `draw` 的資料夾。
 
 ```powershell
 # $skillRoot = 本技能（html-slides）的資料夾路徑
