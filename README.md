@@ -1,9 +1,9 @@
 # 🎨 slides-html — 跨 Agent 通用 Skill（html-slides）
 
 > 給定任何主題或資料（Word、Excel、PDF、照片），自動生成 **1920×1080 的 Reveal.js HTML 簡報**——一頁一個重點，數字做成可互動圖表，文字濃縮成大數字或一句話——預設交付本機檔案，可打包成單一離線 HTML 檔，需要時再部署至 GitHub Pages。
-> 支援 **Claude Code / Codex / OpenCode / Antigravity** 四個 Agent，一次安裝到本機已有的每一個。
+> 支援 **Claude Code / Codex / OpenCode / Antigravity** 四個 Agent，裝的是同一份技能。
 
-[![Agent Skill](https://img.shields.io/badge/Agent-Skill-orange)](https://AGENTS.md)
+[![Agent Skill](https://img.shields.io/badge/Agent-Skill-orange)](https://agents.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -23,13 +23,6 @@
 | 🔀 **視覺化演示** | clip-path 滑桿揭露效果；需明確指定才加入 |
 | 📦 **單檔離線版（選用）** | `scripts/bundle.py` 把 Reveal.js 與圖片全部內嵌成一個 HTML 檔，沒網路也能開、方便寄送 |
 | 🚀 **部署（選用）** | 明確要求才做：git init → GitHub repo → GitHub Pages；內部資料會先提醒公開風險 |
-
-## 📺 效果展示
-
-- **範例簡報**：[https://mathruffian-dot.github.io/html-vs-markdown/](https://mathruffian-dot.github.io/html-vs-markdown/)
-- 包含：Markdown→HTML 滑桿演示、AI 生成底圖與圖標
-
----
 
 ## 🔧 安裝
 
@@ -90,7 +83,7 @@ Agent 會自動：
 ## 📁 Skill 結構
 
 ```
-slides-html/
+skills/html-slides/
 ├── SKILL.md                    # 主要指令（Agent 讀取）
 ├── scripts/
 │   ├── bundle.py               # 打包成單一離線 HTML 檔
@@ -99,6 +92,8 @@ slides-html/
     ├── reveal-template.md      # 1920×1080 Reveal.js 骨架與頁面框架
     └── chart-patterns.md       # 互動圖表與重點頁元件（長條、甘特、流程、大數字、照片主視覺、切換大數字、清單卡片、測驗）
 ```
+
+完整流程與規格都在 [skills/html-slides/SKILL.md](skills/html-slides/SKILL.md)。
 
 ---
 
@@ -134,24 +129,10 @@ slides-html/
 - **預設不放 emoji**；使用者要求或輕鬆場合才在短標籤用。
 - **明確要求才生成圖標**：一次生成「圖標總表」→ PIL 等分裁切 → 亮度閾值去背 → 嵌入 HTML 並搭配 `drop-shadow` 發光效果。
 
-### 互動頁 QR Code [QR]
-- **非預設功能**：只有明確要求文字雲、投票或聽眾即時參與時才加入。
-- 先用 `audience-wordcloud`／`audience-poll` 技能產生互動頁並部署，再加一頁把網址畫成 QR Code。
-
 ### 滑桿視覺化 [VIZ]
 - **非預設功能**：只有明確要求滑桿或可拖曳的前後對比時才加入。
 - CSS `clip-path: inset(0 X% 0 0)` 控制揭露
 - 青色霓虹發光分隔線隨滑桿移動
-
----
-
-## 📋 系統需求
-
-| 環境 | 版本 |
-|------|------|
-| Agent | Claude Code／Codex／OpenCode／Antigravity（任一，最新版） |
-| Python | 3.8+ |
-| OS | Windows / macOS / Linux |
 
 ---
 
@@ -161,11 +142,8 @@ slides-html/
 
 ---
 
-## 📄 授權
+## 📄 授權與出處
 
-MIT License — 自由使用、修改、分享。
+MIT License，自由使用、修改、分享；原始著作權聲明保留於 [LICENSE](LICENSE)。
 
----
-
-*由 [mathruffian-dot](https://github.com/mathruffian-dot) 製作*
-*展示簡報：[html-vs-markdown](https://mathruffian-dot.github.io/html-vs-markdown/)*
+原作者三師爸（`mathruffian-dot`），本專案為改作版本。上游：<https://github.com/mathruffian-dot/claude-html-slide-builder>
