@@ -1,84 +1,45 @@
-# slides-html（專案藍圖）
+# slides-html
 
-> 本檔為跨 Agent 通用的專案藍圖（AGENTS.md 開放標準）。任何 Agent 的每個 session 都應先讀本檔＋`handoff.md`。
+> 跨 Agent 的專案藍圖（AGENTS.md 開放標準），每個 session 都會讀。Claude Code 由 `CLAUDE.md` 的 `@AGENTS.md` 載入本檔。
 
 ## 專案簡介
 
-一個跨 Agent 通用的 Skill（Claude Code／Codex／OpenCode／Antigravity 四家共用同一份、安裝名皆為 `html-slides`），把任何主題或內容（教材、提案、活動、會議、報告）轉為 Reveal.js HTML 互動簡報。主要入口 `skills/html-slides/SKILL.md`，安裝程式 `install.py`。本專案 fork 自上游，已移除上游的 Firebase demo 硬編碼 key。
-
-聽眾即時互動（文字雲、投票）**不在本專案範圍內**：改由 `slides-audience` 專案的 `audience-wordcloud`／`audience-poll` 技能產生獨立互動頁，簡報只放一頁 QR Code 連過去。本專案因此完全不碰 Firebase。
-
-## 關鍵時程
-
-<!-- 目前無固定時程 -->
+全域技能 `html-slides` 的正本（`skills/html-slides/`）：把任何主題或資料（Word、Excel、PDF、照片）做成 1920×1080 的 Reveal.js HTML 簡報，一頁一個重點，分成可互動的資訊圖表頁與重點頁。四家 Agent（Claude Code／Codex／OpenCode／Antigravity）裝的是同一份。fork 自 `mathruffian-dot/claude-html-slide-builder`。
 
 ## 待辦
 
-- [x] 階段一：Skill 初始化與規則調整（每頁 AI 生成底圖、emoji 預設視覺提示、卡片 hover 微互動）
-- [x] 階段二：移除上游 Firebase demo 硬編碼 key，建立 fork 並推送 `origin/main`
-- [x] 階段三：專案更名為 `html-slide-builder`，`install.py` 改為四個 Agent 通用（各自偵測生圖技能）
-- [x] 階段四：執行 `python install.py` 實際安裝到本機四個 Agent 並驗證
-- [ ] 階段五：以一份無敏感資訊的教材測試輸出到 `output/<英文短名>/`
-- [ ] 階段六：製作新簡報時依內容套用 `[HOVER]`，以實際瀏覽器預覽確認效果
-- [x] 階段七：Firebase 互動元件改子集合、共用 `word-cloud-c0bfe` 專案並部署安全規則
-- [x] 階段八：互動元件全數移除，改由 `slides-audience` 的 `audience-wordcloud`／`audience-poll` 技能產生獨立頁；本 Skill 只負責簡報與 QR Code 頁
-- [x] 階段九：設計方向改為「一頁一個重點」：1920×1080 畫布、每頁分成資訊圖表頁（可互動圖表）或重點頁（大數字／照片動畫），新增 `references/chart-patterns.md` 元件庫；AI 底圖與 emoji 降為選用
-- [ ] 階段十：用真實的 Word＋Excel＋照片資料完整跑一次新流程，依結果補強元件庫
-- [x] 階段十一：對照來源影片驗收補強：滑鼠點空白換頁、未達標標記、長條篩選、`SV.heroSwitch`／`SV.picker`／`SV.quiz` 三個元件、單檔離線打包 `scripts/bundle.py`；部署改為明確要求才做
+- [ ] 用真實的 Word＋Excel＋照片完整跑一次流程，元件不夠用就回寫 `references/chart-patterns.md`
+- [ ] 在真實簡報上驗證 `[QR]` 頁，以及 `scripts/bundle.py` 遇到大張 JPG 照片的表現
+- [ ] `[SHOW]` 展示模式目前只有文字指引，沒有元件也沒實測過
 
-## 資料夾結構
+## 專案專屬規則
 
-```
-slides-html/
-├─ skills/
-│  └─ html-slides/                          # Skill 正本（資料夾名 ＝ name；全域技能正本一律放 skills/）
-│     ├─ SKILL.md                           # Skill 觸發條件與簡報製作流程
-│     ├─ references/reveal-template.md      # 1920×1080 Reveal.js 骨架與頁面框架
-│     ├─ references/chart-patterns.md       # 互動圖表與重點頁元件庫（SV 工具、長條、甘特、流程、大數字、照片、切換大數字、清單卡片、測驗）
-│     ├─ scripts/bundle.py                  # 把簡報打包成單一離線 HTML 檔
-│     └─ scripts/remove_bg.py               # 圖標裁切後的去背工具
-├─ install.py                               # 安裝程式
-├─ output/                                  # 本機產出的簡報（.gitignore 排除）
-├─ README.md
-├─ AGENTS.md                                # 本檔：專案藍圖
-├─ handoff.md                               # 交接檔（每次收工必更新）
-├─ .agents/  .gitignore
-└─ LICENSE
-```
+**技能**
 
-## 三個檔案的職責（依「時效性」分家，不是依「詳細程度」）
+- 技能只改 `skills/html-slides/`，改完說「同步技能」交給 `skill-sync`；不要直接編輯各家 Agent 的全域副本。源檔不放任何安裝時才替換的占位符，四家副本必須是同一份 bytes。
+- 聽眾即時互動（文字雲、投票）不在本技能重做：由 `slides-audience` 的 `audience-wordcloud`／`audience-poll` 產生獨立互動頁，簡報只放一頁 QR Code。要改互動功能去改那兩個技能，不要把 Firebase 程式碼或設定搬回本專案。
+- 生圖技能在執行時解析（`SKILL.md`〈先解析本機的生圖技能〉），不寫死路徑。我方四家都是 `draw/draw.py`；解析表格「找到資料夾、沒有腳本」那一列是留給生圖內建的 Agent 用的，不要刪。
+- 技能產出的簡報預設不部署：`SKILL.md` 第 11 節預設交付本機檔案，使用者明確要求才部署 GitHub Pages，內部資料先提醒公開風險。不要改回自動部署。
+- Windows 與 macOS 都要能跑，四家 Agent 對等。
 
-| 檔案 | 時效 | 寫入方式 | 放什麼 |
-|------|------|---------|--------|
-| `handoff.md` | **只對下一個 session 有效**，過期即丟 | 每次收工整份重寫 | 做到哪、下一步、**這次**的暫時 workaround |
-| `AGENTS.md`（本檔） | **長期有效**，每個 session 都適用 | 只有規則本身變了才改 | 目標、路線圖、常設規則、結構 |
-| Obsidian／`git log` | **歷史**：發生過什麼、為什麼 | 只增不刪 | 決策紀錄、踩坑完整版、逐次進度 |
+**元件庫（`references/chart-patterns.md`）**
 
-驗收標準：**`handoff.md` 整份刪掉，不應損失任何長期資訊**——會的話代表該升級進本檔卻沒升級。
+- 點擊互動只透過元件庫的元件，不手寫：資訊圖表頁（篩選、滑過提示、點選看明細、切換檢視、逐步播放）、`[HERO:切換]`（`SV.heroSwitch`）、`[QUIZ]`（`SV.quiz`）可以點，且不寫操作說明文字；封面、金句、照片頁、封底不加。不要在元件庫以外的頁面自己加 `<button>`／`onclick`，也不要把點擊整個禁掉。
+- 可點的元件一律設 `cursor: pointer`：模板的「滑鼠點空白處＝下一頁」靠它（加上表單元件與 `.no-advance`）判斷要不要換頁，漏了會點元件同時跳頁。點擊後不要把被點的元素改成非 pointer。
+- 程式碼區塊要保持「可直接串接」：渲染函式放在使用它的頁面程式之前。
+- 改完必須實測：用腳本把 `reveal-template.md` 的骨架與元件庫所有 css／html／js 區塊依序串接成 `output/pattern-test/index.html`（不手貼，測到的才是 md 裡那一份），用本機 HTTP 伺服器開（`file://` 下 CDN 載不到），在瀏覽器逐頁點過：主控台無錯誤、點元件不換頁、點空白換頁。
 
-**本檔不要出現的東西**：❌ `## 最近進度`／逐次工作紀錄、❌ 決策理由與踩坑完整版。2026-08-03 移除了 `## 最近進度`，內容逐條比對後已在 L3 筆記的〈🗓️ 最近更動紀錄〉——**是主動移除，不是遺漏，不要補回來**。踩過的坑只把**結論**收斂成一條祈使句寫進〈工作約定〉，原因留 L3。
+**Git 與產出**
+
+- 簡報產出放 `output/<簡報英文短名>/`。教材、API 金鑰、服務帳戶憑證不進 git。
+- 不替這個專案部署 GitHub Pages、不另建 repo，除非使用者明確要求。不用 force push。
+- `gh` 指令一律加 `--repo changyiwu/slides-html`：這是 fork，不加會解析到 `upstream`。
+- `git worktree prune` 卡在 `Should I try again? (y/n)` 時不要硬跑（雲端硬碟同步或 Agent 自己的 cwd 抓著檔案）：跳出、暫停同步，直接刪 `.git/worktrees/<名稱>`。
+- 更新 Obsidian 專案筆記時不寫 `02-知識庫/log.md`。
 
 ## 工作約定
 
 - 同步：GitHub `changyiwu/slides-html`（公開）；Obsidian 筆記 `slides-html/專案工作流程.md`。
-- 任何 Agent、任何電腦：**開工先讀 `handoff.md`，收工必更新 `handoff.md`**
-- 修改共用檔案前先讀最新內容，避免覆蓋其他 Agent 的變更
-- **`skills/html-slides/` 改完用 `python install.py` 或位元組複製的同步工具都可以**：生圖技能改為執行時解析（見〈設計決策〉），源檔不再有 `{{DRAW_*}}` 占位符，四家副本是同一份 bytes，安裝時也不再注入任何東西。**`install.py` 仍有 `input()`，在沒有 stdin 的 agent 環境會 `EOFError` 中斷**；那種情況改用位元組複製，複製後逐檔 hash 比對
-- **⚠️ 聽眾即時互動不要在本 Skill 裡重做。**文字雲與投票已於 2026-08-05 全數移除，改由 `slides-audience` 的 `audience-wordcloud`／`audience-poll` 技能產生獨立互動頁，本 Skill 只加一頁 QR Code 連過去。理由：內嵌版要在同一份簡報 HTML 裡處理 Firebase 初始化、匿名登入、App Check 與安全規則，維護成本高，且那些設定的正本本來就在另一個 repo。**要改互動功能請去改那兩個技能，不要把 Firebase 程式碼搬回本專案**
-- **本專案不需要任何 Firebase 設定**：`install.py` 不再詢問、`skills/html-slides/` 不再有 `{{FIREBASE_*}}`／`{{RECAPTCHA_*}}` 占位符。互動頁的資料庫設定、安全規則與 App Check 全在 `slides-audience`
-- 所有回應與文件使用繁體中文
-- 保留既有 README、Skill 指令、授權資訊與專案歷史；變更時採**最小範圍修改**
-- 產出的簡報集中於 `output/<簡報英文短名>/`，不可把教材、API 金鑰或服務帳戶憑證提交至 Git
-- 不部署 GitHub Pages、不建立或連接 GitHub 儲存庫，除非使用者明確要求
-- 任何提交或推送前，先確認 Git 狀態、遠端分支與提交範圍；**不使用 force push**
-- Obsidian 專案筆記的建立或更新，不寫入 `02-知識庫/log.md`
-- **各 Agent 的生圖技能形態不同**：`claude-draw/draw.py`、`opencode-draw/draw.py`、`antigravity-draw/scripts/draw_openai.py`，而 **`codex-draw` 沒有 CLI 腳本**（走內建 Image Gen）。執行時解析必須處理「找到資料夾但沒有 `.py`」這種情況——`SKILL.md` 解析表格的第二列就是為它寫的
-- **`upstream` remote（`mathruffian-dot/claude-html-slide-builder`）已失效**，API 回 404；`gh` 指令不加 `--repo` 會誤打到 upstream
-- **`git worktree prune` 在本 repo 會被鎖住**（GDrive 同步程序或 Agent 自己的 cwd 抓著檔案），出現無限重試的 `Should I try again? (y/n)`。不要硬跑：跳出迴圈、暫停 GDrive 同步後 `Remove-Item -Recurse -Force` 直接刪 `.git/worktrees/<名稱>`（那是孤兒中繼資料，刪掉不影響 repo）
-- **改 `references/chart-patterns.md` 後必須實測**：把模板骨架＋元件庫的所有程式碼區塊組成一份測試簡報（放 `output/pattern-test/`），用本機 HTTP 伺服器（不是 `file://`，CDN 會載不到）在瀏覽器逐頁點過，主控台無錯誤才算完成。元件庫的程式碼區塊因此必須保持「可直接串接」：渲染函式放在使用它的頁面程式之前
-- **點擊互動只透過元件庫的元件，不手寫**：資訊圖表頁（篩選／滑過提示／點選看明細／切換檢視／逐步播放五種）、`[HERO:切換]`（`SV.heroSwitch`）、`[QUIZ]`（`SV.quiz`）可以點，且不寫操作說明文字；封面、金句、照片頁、封底不加。不要把禁令整個加回去，也不要在元件庫以外的頁面自己加 `<button>`／`onclick`
-- **可點的元件一律設 `cursor: pointer`**：模板的「滑鼠點空白處＝下一頁」靠它（加上表單元件與 `.no-advance`）判斷要不要換頁；新元件漏了這條，點它會同時跳頁。點擊後不要把被點的元素改成非 pointer（同一次點擊會接著被判成空白）
-- **Skill 產出的簡報預設不部署**：`SKILL.md` 第 11 節預設交付本機檔案，使用者明確要求才部署 GitHub Pages，內部資料要先提醒公開風險。不要改回自動部署
-- **測試簡報用腳本從 md 重組，不手動貼**：把 `reveal-template.md` 的骨架與 `chart-patterns.md` 的所有 css／html／js 區塊依序串接寫入 `output/pattern-test/index.html`，這樣測到的才是 md 裡的那一份；互動檢查要包含「點元件不換頁、點空白換頁」
-- **產出一律放 `output/`**：本專案產生的檔案或資料夾（成品、匯出、報表、生成圖、渲染等）預設放專案根目錄的 `output/`，不另開 `outputs/`、`exports/`、`generated/`、`out/` 之類的資料夾，方便找；`output/` 不進 git。部署工具指定的建置目錄（`dist/`、`build/`）不在此限
-
+- 開工先讀 `handoff.md`，收工整份重寫。它不進 git，只放下一個 session 要用的事。
+- 本檔只放長期有效的規則。歷史、決策理由、踩坑經過寫 Obsidian 筆記，或看 `git log`。
+- 回應與文件用繁體中文。產出放 `output/`，不進 git。
