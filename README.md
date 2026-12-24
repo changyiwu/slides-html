@@ -33,65 +33,33 @@
 
 ## 🔧 安裝
 
-### 必要元件
+把 `skills/html-slides/` 整個資料夾複製到你的 Agent 的全域技能目錄（有裝哪個就複製哪個；四家裝的是同一份，安裝名都是 `html-slides`）：
+
+| Agent | 全域技能目錄 |
+|-------|-------------|
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.agents/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
+| Antigravity | `~/.gemini/config/skills/` |
+
+```bash
+git clone https://github.com/changyiwu/slides-html.git
+cp -r slides-html/skills/html-slides ~/.claude/skills/    # 其他 Agent 換成上表的目錄
+```
+
+更新時重新複製一次蓋過去即可，不需要任何設定或替換。
+
+### 需要的元件
 
 | 元件 | 用途 | 必要？ |
 |------|------|--------|
-| Python 3.8+ | 安裝腳本、去背 | ✅ 必要 |
-| git | 版本控制 | ✅ 必要 |
-| [Pillow](https://pillow.readthedocs.io/) | 圖標裁切與去背 | ⚠️ 使用者明確要求生圖圖標時需要 |
-| `draw` 技能（基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖）| AI 生圖 | ⚠️ 需要 AI 主視覺或客製圖標時才用 |
-| OpenAI API Key | gpt-image-2 生圖 | ⚠️ 同上 |
-| openpyxl 或 pandas | 讀 Excel 資料 | ⚠️ 輸入是 Excel 時需要 |
-| [GitHub CLI (gh)](https://cli.github.com/) | GitHub Pages 部署 | ⚠️ 自動部署需要 |
+| Python 3 | 單檔離線打包、圖標去背、讀 Excel | ✅ 必要 |
+| [Pillow](https://pillow.readthedocs.io/) | 圖標裁切與去背 | ⚠️ 要求生圖圖標時才需要 |
+| openpyxl 或 pandas | 讀 Excel 資料 | ⚠️ 輸入是 Excel 時才需要 |
+| `draw` 技能（基本 repo [agent-setup-guide](https://github.com/changyiwu/agent-setup-guide) 的 #05 生圖）與它用的 OpenAI API Key | AI 生圖 | ⚠️ 選用：需要 AI 主視覺或客製圖標時才用 |
+| git 與 [GitHub CLI (gh)](https://cli.github.com/) | 部署 GitHub Pages | ⚠️ 要求部署時才需要 |
 
-### 支援的 Agent 與安裝位置
-
-| Agent | 全域技能目錄 | 偵測依據 |
-|-------|-------------|---------|
-| Claude Code | `~/.claude/skills/html-slides/` | `~/.claude/` 存在 |
-| Codex | `~/.agents/skills/html-slides/` | `~/.agents/` 存在 |
-| OpenCode | `~/.config/opencode/skills/html-slides/` | `~/.config/opencode/` 存在 |
-| Antigravity | `~/.gemini/config/skills/html-slides/` | `~/.gemini/config/` 存在 |
-
-設定根目錄不存在＝這台沒裝那個工具，安裝腳本會自動略過，不會建垃圾目錄。四家的安裝名一律是 `html-slides`，不加 agent 前綴。
-
-### 一鍵安裝
-
-```bash
-# 1. Clone 此 repo
-git clone https://github.com/changyiwu/slides-html.git
-cd slides-html
-
-# 2. 執行安裝腳本（會自動檢查元件並引導設定）
-python install.py
-```
-
-安裝腳本會：
-- ✅ 偵測本機裝了哪幾個 Agent，讓你選擇要裝到哪幾個（預設全部）
-- ✅ 逐項檢查必要元件，列出缺少的項目
-- ✅ 詢問是否自動安裝 Pillow
-- ✅ **各 Agent 分別偵測自己的生圖技能**（`claude-draw`／`codex-draw`／`opencode-draw`／`antigravity-draw` 等名稱含 `draw` 的技能）並在安裝報告中列出，**不會改寫副本內容**——路徑是 `SKILL.md` 執行時自行解析的，所以四家副本與源檔是同一份 bytes，用位元組複製的同步工具也不會壞
-- ✅ 生圖技能沒有 CLI 腳本時（例如 Codex 的內建 Image Gen），安裝報告會標示為「自然語言生圖」
-
-### 手動安裝
-
-```bash
-# 複製 skills/html-slides 目錄到你要用的 Agent 技能資料夾（有裝哪個就複製哪個）
-cp -r skills/html-slides/ ~/.claude/skills/html-slides/
-cp -r skills/html-slides/ ~/.agents/skills/html-slides/
-cp -r skills/html-slides/ ~/.config/opencode/skills/html-slides/
-cp -r skills/html-slides/ ~/.gemini/config/skills/html-slides/
-```
-
-手動安裝也可以——`SKILL.md` 會在執行時自行解析該 Agent 的生圖技能（找技能目錄下名稱含 `draw` 的資料夾），不需要任何替換。`install.py` 的額外價值在於元件檢查。
-
-### 專案維護與輸出
-
-- Skill 原始碼位於 `skills/html-slides/`；安裝後才會複製到本機各 Agent 的技能目錄。改完原始檔要重跑 `python install.py`（或用位元組複製的同步工具）才會生效。
-- **生圖技能的路徑是執行時解析的，不是安裝時注入的。**`SKILL.md` 從自己所在的技能目錄找名稱含 `draw` 的資料夾，所以四家副本可以是同一份 bytes，`skill-sync` 這類純位元組複製的同步工具也能用。2026-08-01 以前的做法是安裝時把路徑寫死進副本，那會讓四份副本互不相同、也都不等於源檔——同步工具一跑就把占位符蓋回去、生圖失效。
-- 每份生成的簡報請放在 `output/<簡報英文短名>/`，例如 `output/ai-course/`；`output/` 是本機產出，不納入版本控制。
-- `.env` 與其他 API 金鑰均不可提交。GitHub 的建立與部署請在需要時另行明確執行。
+生圖技能的位置是 `SKILL.md` 執行時自己找的（在同一個全域技能目錄裡找名稱含 `draw` 的資料夾），沒裝也不影響圖表與照片頁。
 
 ---
 
