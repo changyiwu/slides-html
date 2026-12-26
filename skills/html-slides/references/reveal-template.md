@@ -4,6 +4,10 @@
 
 每頁的共同結構：`.frame`（整頁容器）→ `.kicker`（一個詞的頁標題）→ `.headline`（一句核心重點）→ 內容區。資訊圖表頁與重點頁的元件在 `references/chart-patterns.md`。
 
+**每頁文字分三層顏色**：主標題 `--ink`（關鍵詞用 `<em>` 變 `--accent`）、副標題與區塊標題 `--sub`、內文 `--text`。照這三層套，不另外加新顏色，也不要把三色調近：投影後會分不出來。
+
+**內容不要低於 1003px**：左下角是章節導覽，再低會壓到。`.frame` 的下邊距已經留好，不要改小。
+
 ## 完整 HTML 骨架
 
 ```html
@@ -25,7 +29,9 @@
       --accent2: #4fc3f7;   /* 青：次強調、選取狀態 */
       --success: #81c784;   /* 綠：達標、正面 */
       --warn:    #ffb74d;   /* 琥珀：提示、未達標 */
-      --ink:     #e6edf3;   /* 主文字 */
+      --ink:     #e6edf3;   /* 主標題 */
+      --sub:     #5cc6fb;   /* 副標題、區塊標題 */
+      --text:    #b7c0cb;   /* 內文 */
       --muted:   #8b949e;   /* 次要文字、軸標籤 */
       --line:    rgba(255,255,255,.12);
       --panel:   rgba(255,255,255,.05);
@@ -74,13 +80,25 @@
       padding: 6px 20px; border-radius: 999px; font-size: 24px; font-weight: 600; letter-spacing: .08em;
     }
     .cover h1 { font-size: 112px; line-height: 1.1; margin: 32px 0 24px; color: var(--ink); }
-    .cover .subtitle { font-size: 40px; color: #b8c2cc; margin: 0; }
-    .cover .author   { font-size: 26px; color: var(--muted); margin-top: 64px; }
+    .cover .subtitle { font-size: 40px; color: var(--sub); margin: 0; }
+    .cover .author   { font-size: 26px; color: var(--text); margin-top: 64px; }
 
-    /* === 封底 === */
-    .ending { justify-content: center; align-items: center; text-align: center; }
-    .ending h1 { font-size: 104px; color: var(--accent2); margin: 0 0 24px; }
-    .ending p  { font-size: 36px; color: #b8c2cc; margin: 0; }
+    /* === 章節導覽兼進度條（左下角，由下方程式產生）=== */
+    #chap {
+      --u: min(100vw / 1920, 100vh / 1080);   /* 跟著畫布縮放 */
+      position: fixed; z-index: 30; display: flex; gap: calc(26 * var(--u));
+      left: calc((100vw - 1920 * var(--u)) / 2 + 104 * var(--u)); bottom: calc((100vh - 1080 * var(--u)) / 2 + 14 * var(--u));
+      width: calc(1330 * var(--u));
+    }
+    #chap button {
+      flex: 1 1 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap;
+      font: 700 calc(28 * var(--u))/1.2 'Segoe UI', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; color: #9fabc0;
+    }
+    #chap button:hover, #chap button.on { color: #fff; }
+    #chap div { display: flex; gap: calc(5 * var(--u)); margin-top: calc(6 * var(--u)); }
+    #chap i { flex: 1; height: calc(8 * var(--u)); border-radius: 9px; background: rgba(160,178,210,.28); transition: background .3s; }
+    #chap i.done { background: var(--accent2); }
+    #chap i.now  { background: var(--accent); }
 
     /* === 引用（說明頁的金句也可用）=== */
     .quote-box {
@@ -113,12 +131,34 @@
       </div>
     </section>
 
+    <!-- 每章的第一頁加 data-chapter，其餘頁不用寫；講者備忘每頁都寫，按 S 開啟 -->
+    <section data-chapter="<!-- 章節名稱，如：能做到什麼 -->">
+      <div class="frame">
+        <div class="kicker"><!-- 一個詞 --></div>
+        <h2 class="headline"><!-- 一句核心重點 --></h2>
+        <div class="body"><!-- 圖表、照片、截圖等 --></div>
+      </div>
+      <aside class="notes"><!-- 這頁要講的話；畫面上只放重點 --></aside>
+    </section>
+
     <!-- 更多投影片... -->
+
+    <!-- 結束頁：一定是最後一頁 -->
+    <section data-chapter="">
+      <div class="frame cover">
+        <div class="tag">簡報結束</div>
+        <h1>感謝聆聽</h1>
+        <p class="subtitle"><!-- 如：歡迎現在提問 --></p>
+        <p class="author"><!-- 聯絡方式；選用 --></p>
+      </div>
+      <aside class="notes"><!-- 收尾的話；這頁停著開放提問 --></aside>
+    </section>
 
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
 <script>
   Reveal.initialize({
     width: 1920, height: 1080, margin: 0,
@@ -128,9 +168,9 @@
     transition: 'fade', transitionSpeed: 'fast',
     backgroundTransition: 'fade',
     controls: false,             // 用空白鍵／方向鍵換頁；右下角只留頁碼
-    progress: true,
+    progress: false,             // 進度看左下角的章節導覽（#chap）
     slideNumber: 'c/t',
-    plugins: []
+    plugins: [RevealNotes]       // 按 S 開講者檢視
   });
 
   // 滑鼠左鍵點空白處＝下一頁。點到可互動的東西（按鈕、表單元件、cursor:pointer 的元素、.no-advance）只互動、不換頁，
@@ -142,6 +182,35 @@
     if (getComputedStyle(t).cursor === 'pointer') return;
     Reveal.next();
   });
+
+  // 章節導覽兼進度條：一格一頁，走過的青色、目前這頁橘色，點章節名跳到該章第一頁。
+  // 每章的第一頁寫 <section data-chapter="章節名稱">，結束頁寫 data-chapter=""（不屬於任何一章）；封面不寫。
+  (function () {
+    const S = [...document.querySelectorAll('.slides > section')], marks = [];
+    S.forEach((s, i) => { if (s.dataset.chapter !== undefined) marks.push({ name: s.dataset.chapter, at: i }); });
+    const C = marks.map((m, k) => ({ ...m, end: marks[k + 1] ? marks[k + 1].at : S.length })).filter(c => c.name);
+    if (!C.length) { Reveal.configure({ progress: true }); return; }   // 沒分章就退回 Reveal 的進度條
+    const bar = document.createElement('nav');
+    bar.id = 'chap'; bar.className = 'no-advance'; bar.setAttribute('aria-label', '章節進度');
+    C.forEach(c => {
+      const b = document.createElement('button'), n = c.end - c.at;
+      b.type = 'button'; b.style.flexGrow = n; b.style.minWidth = `calc(${c.name.length * 28 + 8} * var(--u))`;
+      b.append(c.name); b.insertAdjacentHTML('beforeend', `<div>${'<i></i>'.repeat(n)}</div>`);
+      b.addEventListener('click', () => { Reveal.slide(c.at); b.blur(); });
+      bar.append(b);
+    });
+    const upd = () => {
+      const h = Reveal.getIndices().h;
+      C.forEach((c, k) => {
+        const b = bar.children[k], on = h >= c.at && h < c.end;
+        b.classList.toggle('on', on);
+        if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        b.querySelectorAll('i').forEach((x, i) => { x.className = c.at + i < h ? 'done' : c.at + i === h ? 'now' : ''; });
+      });
+    };
+    Reveal.on('ready', upd); Reveal.on('slidechanged', upd); if (Reveal.isReady()) upd();
+    document.querySelector('.reveal').after(bar);
+  })();
 </script>
 
 <!-- 圖表與重點頁的 script（chart-patterns.md 的共用工具＋各頁程式）放在這裡，Reveal 初始化之後 -->
@@ -170,22 +239,15 @@
 ## 常用 Section 片段
 
 ### 金句頁（說明頁的一種）
+
+要配一張照片或插圖當背景（寫法見上一節），不要只有文字。
+
 ```html
 <section>
   <div class="frame" style="justify-content:center;">
     <div class="kicker">定位</div>
     <div class="quote-box">把每天 40 分鐘的通勤，<br>變成一天裡最自由的時間。</div>
     <div class="quote-author">— 產品定位聲明</div>
-  </div>
-</section>
-```
-
-### 封底
-```html
-<section>
-  <div class="frame ending">
-    <h1><!-- 收尾的一句話 --></h1>
-    <p><!-- 聯絡方式或下一步 --></p>
   </div>
 </section>
 ```

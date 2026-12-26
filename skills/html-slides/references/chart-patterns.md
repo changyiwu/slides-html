@@ -33,9 +33,9 @@
 /* --- 明細面板（點選後顯示內容）--- */
 .detail {
   width: 460px; flex: none; background: var(--panel); border: 1px solid var(--line);
-  border-radius: 18px; padding: 32px 36px; font-size: 24px; line-height: 1.6; color: #c9d1d9;
+  border-radius: 18px; padding: 32px 36px; font-size: 24px; line-height: 1.6; color: var(--text);
 }
-.detail h4 { font-size: 34px; margin: 0 0 20px; color: var(--ink); }
+.detail h4 { font-size: 34px; margin: 0 0 20px; color: var(--sub); }
 .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin: 0; }
 .detail dt { color: var(--muted); }
 .detail dd { margin: 0; color: var(--ink); font-weight: 600; }
@@ -147,7 +147,7 @@ const SV = {
 .hero-num { display: flex; align-items: baseline; font-size: 260px; font-weight: 900; line-height: 1; color: var(--ink); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; transition: color .3s; }
 .hero-num small { font-size: 72px; font-weight: 700; color: var(--muted); margin-left: 16px; }
 .hero-num.hit { color: var(--warn); }
-.hero-sub { font-size: 40px; color: #b8c2cc; margin-top: 28px; }
+.hero-sub { font-size: 40px; color: var(--text); margin-top: 28px; }
 .hero-sub b { color: var(--ink); }
 .goal-bar { position: relative; height: 28px; width: 1400px; background: rgba(255,255,255,.08); border-radius: 14px; margin-top: 48px; }
 .goal-bar .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 14px; background: var(--accent2); transition: background .3s; }
@@ -208,7 +208,7 @@ const SV = {
 .ph .lead { font-size: 30px; color: var(--muted); }
 .ph .main { font-size: 200px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .ph .main small { font-size: 60px; color: var(--muted); margin-left: 12px; }
-.ph .sub { font-size: 30px; line-height: 1.7; color: #c9d1d9; margin-top: 28px; border-left: 4px solid var(--accent); padding-left: 24px; }
+.ph .sub { font-size: 30px; line-height: 1.7; color: var(--text); margin-top: 28px; border-left: 4px solid var(--accent); padding-left: 24px; }
 .ph .flash { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%); transform: translateX(-100%); pointer-events: none; }
 .ph .lines { position: absolute; left: 0; right: 0; bottom: 120px; height: 60px; pointer-events: none;
   background: repeating-linear-gradient(0deg, transparent 0 10px, rgba(232,100,58,.7) 10px 12px); opacity: 0; }
@@ -283,11 +283,11 @@ const SV = {
 .bc-bar { position: absolute; left: 0; right: 0; border-radius: 6px 6px 0 0; transition: height .7s cubic-bezier(.2,.8,.2,1), bottom .7s cubic-bezier(.2,.8,.2,1); }
 .bc-bar.neg { border-radius: 0 0 6px 6px; }
 .bc-bar:hover { filter: brightness(1.25); }
-.bc-val { position: absolute; left: -20px; right: -20px; text-align: center; font-size: 19px; color: #c9d1d9; transition: bottom .7s cubic-bezier(.2,.8,.2,1); }
+.bc-val { position: absolute; left: -20px; right: -20px; text-align: center; font-size: 19px; color: var(--text); transition: bottom .7s cubic-bezier(.2,.8,.2,1); }
 .bc-val.low { color: var(--warn); font-weight: 700; }
 .bc-mark { position: absolute; left: -10px; right: -10px; text-align: center; font-size: 16px; line-height: 1; color: var(--warn); pointer-events: none; transition: bottom .7s cubic-bezier(.2,.8,.2,1); }
 .bc-x { display: flex; min-height: 52px; }
-.bc-x div { flex: 1; text-align: center; font-size: 24px; line-height: 1.25; color: #c9d1d9; padding: 12px 6px 0; cursor: pointer; }
+.bc-x div { flex: 1; text-align: center; font-size: 24px; line-height: 1.25; color: var(--text); padding: 12px 6px 0; cursor: pointer; }
 .bc-x div.sel { color: var(--accent2); font-weight: 700; }
 .bc-table { flex: 1; overflow: auto; }
 .bc-table table { width: 100%; border-collapse: collapse; font-size: 24px; }
@@ -691,13 +691,13 @@ SV.gantt = function (root, cfg) {
   border: 13px solid transparent; border-left: 18px solid rgba(255,255,255,.35); transform: translateY(-50%);
 }
 .fstep .no { font-size: 20px; font-weight: 800; color: var(--accent2); letter-spacing: .1em; }
-.fstep .tt { font-size: 30px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+.fstep .tt { font-size: 30px; font-weight: 800; color: var(--sub); line-height: 1.3; }
 .fstep .ow { font-size: 19px; color: var(--muted); }
 .fstep.dim, .fbr.dim { opacity: .2; }
 .fstep.sel { border-color: var(--accent2); box-shadow: 0 0 28px rgba(79,195,247,.35); }
 .fstep.active { border-color: var(--warn); box-shadow: 0 0 32px rgba(255,183,77,.5); transform: translateY(-8px); }
 .fbrs { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
-.fbr { font-size: 19px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--line); color: #c9d1d9; transition: opacity .3s, border-color .3s; }
+.fbr { font-size: 19px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.06); border: 1px solid var(--line); color: var(--text); transition: opacity .3s, border-color .3s; }
 .fbr.sel { border-color: var(--accent2); color: var(--ink); }
 ```
 
@@ -830,7 +830,7 @@ SV.flow = function (root, cfg) {
 .hs-num.txt { font-size: 110px; letter-spacing: 0; white-space: normal; line-height: 1.25; }
 .hs-num small { font-size: 64px; font-weight: 700; color: var(--muted); margin-left: 12px; }
 .hs-num .n::before { content: attr(data-pre); }
-.hs-note { font-size: 30px; color: #b8c2cc; margin-top: 12px; }
+.hs-note { font-size: 30px; color: var(--text); margin-top: 12px; }
 .reveal ul.hs-points { flex: 1; list-style: none; margin: 0; padding: 0; }
 .hs-points li { font-size: 32px; line-height: 1.45; color: var(--ink); background: var(--panel); border-left: 5px solid var(--accent);
   border-radius: 0 14px 14px 0; padding: 22px 30px; margin-bottom: 18px; animation: sv-rise .5s both; }
@@ -905,11 +905,11 @@ SV.heroSwitch = function (root, cfg) {
 .pk-item { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 22px 30px; cursor: pointer; transition: border-color .25s, background .25s; }
 .pk-item:hover { border-color: rgba(79,195,247,.5); }
 .pk-item.on { border-color: var(--accent2); background: rgba(79,195,247,.08); }
-.pk-item .t { display: flex; align-items: baseline; gap: 18px; font-size: 32px; font-weight: 700; color: var(--ink); }
+.pk-item .t { display: flex; align-items: baseline; gap: 18px; font-size: 32px; font-weight: 700; color: var(--sub); }
 .pk-item .t i { font-style: normal; font-size: 22px; font-weight: 800; color: var(--accent2); letter-spacing: .08em; flex: none; }
 .pk-item .t b { margin-left: auto; font-size: 26px; color: var(--accent); white-space: nowrap; }
 .pk-item .d { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
-.pk-item .d > div { overflow: hidden; font-size: 25px; line-height: 1.6; color: #c9d1d9; }
+.pk-item .d > div { overflow: hidden; font-size: 25px; line-height: 1.6; color: var(--text); }
 .pk-item.on .d { grid-template-rows: 1fr; }
 .pk-item.on .d > div { padding-top: 12px; }
 .pk.cards { flex-direction: row; flex-wrap: wrap; gap: 28px; align-content: flex-start; }
@@ -920,7 +920,7 @@ SV.heroSwitch = function (root, cfg) {
 .pk.cards .detail { flex: 1 0 100%; width: auto; box-sizing: border-box; font-size: 28px; animation: sv-rise .4s both; }
 .side-num { flex: none; width: 620px; font-size: 220px; font-weight: 900; line-height: 1; color: var(--accent); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .side-num small { font-size: 64px; font-weight: 700; color: var(--muted); margin-left: 12px; }
-.side-num p { font-size: 30px; font-weight: 400; letter-spacing: 0; color: #b8c2cc; margin: 20px 0 0; }
+.side-num p { font-size: 30px; font-weight: 400; letter-spacing: 0; color: var(--text); margin: 20px 0 0; }
 ```
 
 ```html
@@ -1020,7 +1020,7 @@ SV.picker = function (root, cfg) {
 .qz.done .qz-opt { opacity: .35; }
 .qz.done .qz-opt.ok { opacity: 1; border-color: var(--success); background: rgba(129,199,132,.14); }
 .qz.done .qz-opt.picked:not(.ok) { opacity: 1; border-color: var(--accent); }
-.qz-exp { grid-column: 1 / -1; min-height: 90px; font-size: 28px; line-height: 1.6; color: #c9d1d9; }
+.qz-exp { grid-column: 1 / -1; min-height: 90px; font-size: 28px; line-height: 1.6; color: var(--text); }
 ```
 
 ```html
