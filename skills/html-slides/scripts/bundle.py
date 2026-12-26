@@ -3,10 +3,11 @@
 
     python bundle.py <簡報資料夾>/index.html [-o 輸出檔.html]
 
-做三件事：
+做四件事：
 1. <link rel="stylesheet"> 與 <script src> 指到的 CSS／JS（CDN 或本機）改成內嵌
 2. 本機圖片（<img src>、data-background-image、CSS url()）改成 base64 data URI
 3. 檢查還有沒有殘留的外部連結，有就列出來
+4. 檢查 JS 的 import、importmap 與 3D 模型檔：這些不會內嵌，離線會失效
 
 預設輸出到同一個資料夾的 <資料夾名>-standalone.html，原本的 index.html 不動。
 只用 Python 標準函式庫。影片檔不內嵌（太大），會列在警告裡。
@@ -72,9 +73,23 @@ def inline_css_urls(css: str, base_dir: Path, base_url: str | None) -> str:
     return re.sub(r"url\(\s*(['\"]?)([^'\")]+)\1\s*\)", repl, css)
 
 
+def check_offline(html: str) -> None:
+    """找出打包抓不到、離線會失效的寫法：JS 的 import、importmap、另外載入的 3D 模型。"""
+    html = re.sub(r"<!--.*?-->", "", html, flags=re.S)
+    for attrs, js in re.findall(r"<script\b([^>]*)>(.*?)</script>", html, re.S | re.I):
+        if re.search(r"type\s*=\s*['\"]?importmap", attrs, re.I):
+            warnings.append("importmap 不會內嵌：改用 <script src> 的傳統版本，或先合併成一個 JS 檔")
+            continue
+        for ref in re.findall(r"""\bimport\b\s*(?:\(\s*|[\w*{][^'";()]*?\bfrom\s*)?['"]([^'"]+)['"]""", js):
+            warnings.append(f"JS 的 import 不會內嵌：{ref}（改用 <script src> 的傳統版本，或先合併成一個 JS 檔）")
+        for ref in re.findall(r"""['"](?!data:)([^'"\s]+\.(?:glb|gltf|hdr|stl|obj))['"]""", js, re.I):
+            warnings.append(f"3D 檔不會內嵌：{ref}（轉成 data URI，或和 HTML 放在一起並用伺服器開）")
+
+
 def bundle(src: Path) -> str:
     base = src.parent
     html = src.read_text(encoding="utf-8")
+    check_offline(html)
 
     def link(m: re.Match) -> str:
         tag = m.group(0)
@@ -110,7 +125,8 @@ def bundle(src: Path) -> str:
         return f"{m.group(1)}{m.group(2)}{data_uri(got[0], ref)}{m.group(2)}" if got else m.group(0)
 
     # 先處理 HTML 自己的圖片與行內 CSS，再內嵌外部 CSS／JS（避免去改函式庫程式碼裡的字串）
-    html = re.sub(r"(<(?:img|source)\b[^>]*?\ssrc\s*=\s*)(['\"])([^'\"]+)\2", asset, html, flags=re.I)
+    html = re.sub(r"(<(?:img|source|video)\b[^>]*?\ssrc\s*=\s*)(['\"])([^'\"]+)\2", asset, html, flags=re.I)
+    html = re.sub(r"(<video\b[^>]*?\sposter\s*=\s*)(['\"])([^'\"]+)\2", asset, html, flags=re.I)
     html = re.sub(r"(\sdata-background-image\s*=\s*)(['\"])([^'\"]+)\2", asset, html, flags=re.I)
     html = inline_css_urls(html, base, None)
     html = re.sub(r"<link\b[^>]*>", link, html, flags=re.I)

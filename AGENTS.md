@@ -24,10 +24,12 @@
 
 **元件庫（`references/chart-patterns.md`）**
 
-- 點擊互動只透過元件庫的元件，不手寫：資訊圖表頁（篩選、滑過提示、點選看明細、切換檢視、逐步播放）、`[HERO:切換]`（`SV.heroSwitch`）、`[QUIZ]`（`SV.quiz`）可以點，且不寫操作說明文字；封面、金句、照片頁、結束頁不加。模板的章節導覽（`#chap`）例外，由模板產生。不要在元件庫以外的頁面自己加 `<button>`／`onclick`，也不要把點擊整個禁掉。
+- 點擊互動只透過元件庫的元件，不手寫：資訊圖表頁（篩選、滑過提示、點選看明細、切換檢視、逐步播放）、`[HERO:切換]`（`SV.heroSwitch`）、`[QUIZ]`（`SV.quiz`）可以點，且不寫操作說明文字；封面、金句、照片頁、結束頁不加。模板的章節導覽（`#chap`）例外，由模板產生。`motion-3d.md` 的 `SV.scene3d`（拖曳、操作列）與影片也算元件庫。不要在元件庫以外的頁面自己加 `<button>`／`onclick`，也不要把點擊整個禁掉。
 - 可點的元件一律設 `cursor: pointer`：模板的「滑鼠點空白處＝下一頁」靠它（加上表單元件與 `.no-advance`）判斷要不要換頁，漏了會點元件同時跳頁。點擊後不要把被點的元素改成非 pointer。
 - 程式碼區塊要保持「可直接串接」：渲染函式放在使用它的頁面程式之前。
-- 改完必須實測：用腳本把 `reveal-template.md` 的骨架與元件庫所有 css／html／js 區塊依序串接成 `output/pattern-test/index.html`（不手貼，測到的才是 md 裡那一份），用本機 HTTP 伺服器開（`file://` 下 CDN 載不到），在瀏覽器逐頁點過：主控台無錯誤、點元件不換頁、點空白換頁。
+- 改完必須實測：用腳本把 `reveal-template.md` 的骨架與兩份元件庫（`chart-patterns.md`、`motion-3d.md`）所有 css／html／js 區塊依序串接成 `output/pattern-test/index.html`（不手貼，測到的才是 md 裡那一份），用本機 HTTP 伺服器開（`file://` 下 CDN 載不到），在瀏覽器逐頁點過：主控台無錯誤、點元件不換頁、點空白換頁。
+
+- 3D 一定要有靜態圖備援；Three.js 固定用 `0.160.1` 的傳統版（`bundle.py` 不處理 `import`）。改到 3D 要另外測 `?no3d`、斷網單檔、無顯示卡三種情況。
 
 **Git 與產出**
 
