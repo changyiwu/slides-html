@@ -136,7 +136,7 @@ description: |
 | `[MOTION]` | 內容是一段過程（一份變多份、資料流向、幾何作圖），用動畫演出比靜態圖清楚：`SV.motion`；同一個東西前後變化用 Reveal Auto-Animate（`motion-3d.md` 第 1、2 節） |
 | `[VIDEO]` | 使用者提供錄影，或軟體操作用看的比較快：附封面圖備援（`motion-3d.md` 第 3 節） |
 | `[3D]` | **轉動它才看得懂**的東西：立體圖形、展開圖、截面、產品模型；或使用者要求某一頁放 3D。一份 1–2 頁，一定附靜態圖備援（`motion-3d.md` 第 4 節） |
-| `[SHOW]` | 使用者明確要求「像發表會影片」「粒子」「整份都要很炫」（見第 9 節） |
+| `[SHOW]` | 使用者明確要求「像發表會影片」「粒子」「整份都要很炫」：`SV.particles`（見第 9 節） |
 
 ---
 
@@ -427,12 +427,12 @@ document.getElementById('viz-slider').addEventListener('input', function() {
 
 使用者要「像一支發表會影片」「粒子」「整份都要很炫」時才啟用；只要某一頁有 3D，用 `[3D]`（`references/motion-3d.md`）就好。做法：
 
-- 用 Three.js（`0.160.1` 的 `build/three.min.js`，打包後離線才能用）在所有投影片**背後放一個常駐的 WebGL canvas**，同一團粒子貫穿整份簡報
-- 監聽 Reveal 的 `slidechanged`，每換一頁就讓粒子補間成下一頁的形狀：達成率 → 光環、月營收 → 長條、區域業績 → 簡化地圖、數字 A 散開重組成數字 B
+- 用 `motion-3d.md` 第 5 節的 `SV.particles`：同一團粒子貫穿整份簡報，不需要 Three.js。整份只呼叫一次，用 `<section>` 的 `id` 指定哪一頁排成什麼形狀
+- 形狀配合內容：達成率 → 圓環、月營收 → 長條、關鍵數字 → 大字、區域業績 → 用 `draw` 畫簡化地圖
+- **只指定封面、章節轉場與一兩個關鍵數字頁**，其他頁不寫，粒子會自己散開消失；要讀數值的頁照樣用第 3 節的圖表
 - 前景的文字與數值仍用一般 HTML（可讀、可選取、數字可核對），粒子只負責形狀與轉場
-- 一頁可以拆成多個 Reveal fragment 或子頁，讓同一個畫面分段演進
-- 必須提供退路：用 `motion-3d.md` 的 `SV.can3d()` 判斷，不能跑或 `prefers-reduced-motion` 時隱藏 canvas；用 `SV.renderMeter()` 代替 `render`，太慢就自動暫停；簡報照常可用
-- 這個模式很耗時，開始前先告訴使用者預計會比一般簡報久很多，以及檔案會變大
+- 同一頁要分段演進時，呼叫 `show(形狀)`
+- 備援是元件自動處理的：跑不動時顯示同一個形狀的平面圖。交付前用 `?no3d` 看一次每個有粒子的頁
 
 ---
 
@@ -467,8 +467,8 @@ python "<本技能資料夾>/scripts/bundle.py" "<專案目錄>/index.html"
 # 產出 <專案目錄>/<專案資料夾名>-standalone.html，原本的 index.html 不動
 ```
 
-- 腳本會列出還需要網路的項目；有 ⚠️ 就處理到沒有為止（影片不內嵌，要和 HTML 放在一起；JS 的 `import` 與 3D 模型檔也不會內嵌，見 `motion-3d.md` 第 5 節）
-- 有 3D 或影片時，交付時一併說明會場的三層備援（`motion-3d.md` 第 5 節）
+- 腳本會列出還需要網路的項目；有 ⚠️ 就處理到沒有為止（影片不內嵌，要和 HTML 放在一起；JS 的 `import` 與 3D 模型檔也不會內嵌，見 `motion-3d.md` 第 6 節）
+- 有 3D 或影片時，交付時一併說明會場的三層備援（`motion-3d.md` 第 6 節）
 - 打包後用瀏覽器開這個檔再檢查一次（至少看有照片的頁、第一張圖表、按 `S` 的講者檢視）
 - 之後改簡報仍然改 `index.html`，改完重新打包；不要直接改打包後的檔案
 
@@ -524,7 +524,7 @@ Phase 11: 交付本機檔案；僅在要求時打包單檔離線版；僅在明�
 |------|------|
 | `references/reveal-template.md` | 1920×1080 Reveal.js 骨架、頁面框架（`.frame`／`.kicker`／`.headline`）、章節導覽、講者檢視、封面、結束頁、金句頁 |
 | `references/chart-patterns.md` | 資訊圖表與重點頁元件：共用工具 `SV`、大數字跳動、照片主視覺、長條圖（群組／堆疊／篩選）、甘特圖、流程圖、可切換大數字、可展開清單與卡片、測驗 |
-| `references/motion-3d.md` | 過程動畫 `SV.motion`、Auto-Animate、影片、可轉動的 3D `SV.scene3d`，以及技術怎麼選、離線與會場備援 |
+| `references/motion-3d.md` | 過程動畫 `SV.motion`、Auto-Animate、影片、可轉動的 3D `SV.scene3d`、粒子 `SV.particles`，以及技術怎麼選、離線與會場備援 |
 | `audience-wordcloud`／`audience-poll` 技能 | 聽眾即時互動頁（文字雲／投票），本 Skill 只放 QR 連過去 |
 | `scripts/bundle.py` | 把簡報打包成單一離線 HTML 檔（內嵌 CDN 的 CSS／JS 與本機圖片） |
 | `scripts/remove_bg.py` | PIL 圖標去背腳本（對 images/icon_*.png 執行） |

@@ -10,7 +10,7 @@
 
 - [ ] 用真實的 Word＋Excel＋照片完整跑一次流程，元件不夠用就回寫 `references/chart-patterns.md`
 - [ ] 在真實簡報上驗證 `[QR]` 頁，以及 `scripts/bundle.py` 遇到大張 JPG 照片的表現
-- [ ] `[SHOW]` 展示模式目前只有文字指引，沒有元件也沒實測過
+- [ ] `[SHOW]` 的粒子元件（`SV.particles`）在真實簡報上用一次
 
 ## 專案專屬規則
 

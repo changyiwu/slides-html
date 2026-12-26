@@ -12,7 +12,8 @@
 | Reveal Auto-Animate（第 2 節） | 同一個東西換位置、變大、變色（前後對比） | 兩頁沒有共同元素 | 直接可用 |
 | `SV.motion`（第 1 節） | 演出「過程」：流程、資料流向、一份變多份、幾何作圖 | 要讓人操作的內容 | 直接可用 |
 | 影片（第 3 節） | 軟體操作錄影、太複雜的 3D | 要互動 | 影片檔要和 HTML 放一起 |
-| `SV.scene3d`（第 4 節） | **轉動它才看得懂**：立體圖形、展開圖、截面、產品模型 | 長條圖、文字、流程（2D 更清楚） | 用 r160 的傳統版，見第 5 節 |
+| `SV.scene3d`（第 4 節） | **轉動它才看得懂**：立體圖形、展開圖、截面、產品模型 | 長條圖、文字、流程（2D 更清楚） | 用 r160 的傳統版，見第 6 節 |
+| `SV.particles`（第 5 節） | 封面、章節轉場、一個關鍵數字，要有「發表會」的感覺；使用者要求才用 | 要讀數值的圖表頁 | 直接可用 |
 
 - 一份簡報的互動 3D 以 **1–2 頁**為限；動畫 4 秒內跑完，之後靜止。
 - GSAP 只在 `SV.motion` 不夠用（要拖拉時間軸、變形路徑）時才引入，用 `<script src>` 載入傳統版，打包腳本才抓得到。
@@ -197,6 +198,9 @@ SV.renderMeter = (limit = 50) => {
     const mid = L.sort((a, b) => a - b)[6]; L = null; return mid > limit;
   };
 };
+```
+
+```js
 // ===== 可以轉動的 3D：build({ scene, camera, root, redraw, tween }) 把東西加進 root；host 裡要有一張備援 <img> =====
 SV.scene3d = function (host, { build, cam = 10, fov = 35, view = [.5, -.6] }) {
   let R, scene, camera, root, raf = 0, on = false, dead = !SV.can3d(), jobs = [], yaw = view[1], tilt = view[0];
@@ -326,7 +330,198 @@ SV.prismNet = function (host, { n = 5, height = 1.9, radius = 1.15 } = {}) {
 
 ---
 
-## 5. 離線與備援
+## 5. 粒子 `SV.particles` `[SHOW]`
+
+一群粒子貫穿整份簡報，換頁時重新排成下一頁的形狀：大字、圓環、長條、折線，或自己畫的圖。沒有指定形狀的頁，粒子會散開消失，不干擾內容。
+
+- **只用在封面、章節轉場、一兩個關鍵數字**；要讓人讀數值的頁用一般圖表。
+- 不需要 Three.js，也不用準備備援圖：跑不動時直接顯示同一個形狀的平面圖，位置完全一樣。`?no3d`、減少動態、斷網都適用。
+- 形狀只負責視覺，**數字一定要另外用文字寫出來**（長條的 `labels` 會自動產生文字標籤）。形狀放在版面的空白處，不要墊在內文底下。
+- 粒子排字以數字、英文為主，字級 130 以上；**中文筆畫多，至少 260，否則改用一般文字**。
+- 按 `M` 暫停或繼續飄動。
+- **要連第 4 節「3D 共用」那一段 js 一起貼**（用到裡面的 `SV.renderMeter`），其餘 3D 的部分不用。
+- 整份簡報只呼叫一次，`shapes` 的鍵是 `<section>` 的 `id`。
+
+| 形狀（座標都是 1920×1080 的 px） | 寫法 |
+|---|---|
+| 文字、數字 | `{ text: '81.6%', x: 1360, y: 560, size: 340 }`（x、y 是中心） |
+| 圓環（0–100） | `{ ring: 81.6, x: 1400, y: 560, r: 260, w: 70 }` |
+| 長條 | `{ bars: [210, 268, 305], labels: ['7 月', '8 月', '9 月'], hot: 2, x: 700, y: 300, w: 1100, h: 560 }`（x、y 是左上角；從 0 起算） |
+| 折線 | `{ line: [3, 5, 4, 8], x: 700, y: 300, w: 1100, h: 560 }`（從 0 起算） |
+| 自己畫 | `{ draw(c) { … } }`，`c` 是 1920×1080 的 2D 畫布，畫什麼顏色粒子就是什麼顏色 |
+| 組合 | 上面幾種放進陣列：`[{ ring: … }, { text: … }]` |
+
+共用選項：`color`（預設青色，可寫 `'--accent'`）。同一頁要分段變化時，呼叫回傳值的 `show(形狀)`。
+
+```css
+.sv-pt { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+canvas.sv-pt { transition: opacity .5s; }
+.pt-l { position: absolute; transform: translateX(-50%); text-align: center; font-size: 28px; line-height: 1.3; color: var(--text); white-space: nowrap; }
+.pt-l b { display: block; font-size: 36px; color: var(--ink); }
+```
+
+```html
+<section id="s-pt-num">
+  <div class="frame">
+    <div class="kicker">達成</div>
+    <h2 class="headline">全年達成 <em>92.4%</em></h2>
+    <div class="body" style="align-items:center"><p style="width:640px;font-size:34px;color:var(--text)">還差 7.6 個百分點，缺口集中在南區。</p></div>
+  </div>
+</section>
+<section id="s-pt-bars">
+  <div class="frame">
+    <div class="kicker">走勢</div>
+    <h2 class="headline">第四季<em>一路往上</em></h2>
+  </div>
+</section>
+<section id="s-pt-ring">
+  <div class="frame">
+    <div class="kicker">南區</div>
+    <h2 class="headline">南區只到 <em>81.6%</em></h2>
+    <div class="body" style="align-items:center"><p style="width:640px;font-size:34px;color:var(--text)">對手降價，加上充電站不足。</p></div>
+  </div>
+</section>
+```
+
+```js
+// ===== 粒子：每頁把形狀畫在平面畫布上，再取樣成粒子的目標位置；跑不動就直接顯示那張平面圖 =====
+SV.particles = function ({ shapes = {}, count = 14000, size = 5 } = {}) {
+  const W = 1920, H = 1080, MORPH = 1700, css = v => v.startsWith('--') ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() : v;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const flat = document.createElement('canvas'), pen = flat.getContext('2d', { willReadFrequently: true });
+  flat.width = W; flat.height = H; flat.className = 'sv-pt'; flat.style.opacity = 0;
+  const reveal = document.querySelector('.reveal'); reveal.before(flat);
+
+  // ---- 形狀 → 平面圖 ----
+  const top = s => Math.max(...s.bars || s.line) || 1;
+  function paint(s) {
+    const c = pen, col = css(s.color || '--accent2');
+    c.save(); c.fillStyle = c.strokeStyle = col;
+    if (s.draw) s.draw(c);
+    else if (s.text != null) {
+      c.font = `900 ${s.size || 340}px ${getComputedStyle(reveal).fontFamily}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.text, s.x ?? 960, s.y ?? 560);
+    } else if (s.ring != null) {
+      const { x = 1400, y = 560, r = 260, w = 70 } = s, a = -Math.PI / 2, z = a + Math.PI * 2 * Math.min(100, s.ring) / 100;
+      c.lineWidth = w; c.beginPath(); c.arc(x, y, r, a, z); c.stroke();
+      if (s.ring < 100) { c.strokeStyle = 'rgba(139,148,158,.3)'; c.beginPath(); c.arc(x, y, r, z, a + Math.PI * 2); c.stroke(); }
+    } else if (s.bars) {
+      const n = s.bars.length, step = s.w / n, m = top(s);
+      s.bars.forEach((v, i) => { const h = s.h * v / m; c.fillStyle = i === s.hot ? css('--accent') : col; c.fillRect(s.x + step * (i + .18), s.y + s.h - h, step * .64, h); });
+    } else if (s.line) {
+      const m = top(s); c.lineWidth = 16; c.lineJoin = c.lineCap = 'round'; c.beginPath();
+      s.line.forEach((v, i) => c.lineTo(s.x + s.w * i / (s.line.length - 1), s.y + s.h * (1 - v / m))); c.stroke();
+    }
+    c.restore();
+  }
+  const draw = s => { pen.clearRect(0, 0, W, H); [].concat(s).forEach(paint); };
+  // 長條的文字標籤：真的文字，看得清楚也能核對
+  Object.entries(shapes).forEach(([id, s]) => [].concat(s).forEach(q => {
+    const sec = document.getElementById(id); if (!q.bars || !q.labels || !sec) return;
+    q.bars.forEach((v, i) => {
+      const x = q.x + q.w / q.bars.length * (i + .5), add = (y, html) => { const e = document.createElement('div'); e.className = 'pt-l'; e.style.cssText = `left:${x}px;top:${y}px`; e.innerHTML = html; sec.append(e); };
+      add(q.y + q.h * (1 - v / top(q)) - 56, `<b>${SV.fmt(v, Number.isInteger(v) ? 0 : 1)}</b>`); add(q.y + q.h + 10, q.labels[i]);
+    });
+  }));
+
+  // ---- 粒子（WebGL2）----
+  let gl, cv, U, raf = 0, shape = null, t0 = 0, t = 1, still = calm, clock = 0, last = 0, meter;
+  const seed = new Float32Array(count * 4).map(() => Math.random());
+  const A = new Float32Array(count * 2), Bp = new Float32Array(count * 2), Ca = new Float32Array(count * 4), Cb = new Float32Array(count * 4), buf = {};
+  for (let i = 0; i < count; i++) { A[i * 2] = Bp[i * 2] = seed[i * 4] * W; A[i * 2 + 1] = Bp[i * 2 + 1] = seed[i * 4 + 1] * H; }
+  // 著色器與 now() 是同一套公式：每顆錯開出發，途中繞一個弧
+  const ease = (i, k) => { const p = Math.min(1, Math.max(0, k * 1.5 - seed[i * 4 + 2] * .5)); return p * p * (3 - 2 * p); };
+  function now() {   // 把目前畫面上的位置存成新的起點，快速連按換頁才不會跳動
+    for (let i = 0; i < count; i++) {
+      const p = ease(i, t), bow = Math.sin(p * Math.PI) * 130, j = i * 2;
+      A[j] += (Bp[j] - A[j]) * p + (seed[i * 4] - .5) * bow; A[j + 1] += (Bp[j + 1] - A[j + 1]) * p + (seed[i * 4 + 1] - .5) * bow;
+      for (let k = i * 4; k < i * 4 + 4; k++) Ca[k] += (Cb[k] - Ca[k]) * p;
+    }
+  }
+  function aim(s) {
+    now();
+    let hit = [];
+    if (s) {
+      draw(s); const d = pen.getImageData(0, 0, W, H).data;
+      for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) { const k = (y * W + x) * 4; if (d[k + 3] > 24) hit.push(k); }
+      for (let i = 0; i < count && hit.length; i++) {
+        const k = hit[Math.random() * hit.length | 0], q = k / 4;
+        Bp[i * 2] = q % W + Math.random() * 2; Bp[i * 2 + 1] = (q / W | 0) + Math.random() * 2;
+        for (let j = 0; j < 4; j++) Cb[i * 4 + j] = d[k + j] / 255;
+      }
+    }
+    if (!hit.length) for (let i = 0; i < count; i++) {   // 沒有形狀：往外散開、變透明
+      Bp[i * 2] = A[i * 2] + (seed[i * 4] - .5) * 900; Bp[i * 2 + 1] = A[i * 2 + 1] + (seed[i * 4 + 1] - .5) * 700; Cb.set(Ca.subarray(i * 4, i * 4 + 3), i * 4); Cb[i * 4 + 3] = 0;
+    }
+    Object.entries({ a: A, b: Bp, ca: Ca, cb: Cb }).forEach(([k, v]) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf[k]); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW); });
+    t = still ? 1 : 0; t0 = 0;
+  }
+  function init() {
+    if (/[?&]no3d\b/.test(location.search)) throw Error('指定使用平面圖');
+    cv = document.createElement('canvas'); cv.className = 'sv-pt'; gl = cv.getContext('webgl2', { alpha: true, antialias: false });
+    if (!gl) throw Error('沒有 WebGL');
+    const x = gl.getExtension('WEBGL_debug_renderer_info');
+    if (x && /swiftshader|llvmpipe|softpipe|basic render/i.test(gl.getParameter(x.UNMASKED_RENDERER_WEBGL))) throw Error('沒有顯示卡加速');
+    const vs = `#version 300 es
+      in vec2 a, b; in vec4 ca, cb, s; uniform float t, time, px; out vec4 c;
+      void main() {
+        float p = clamp(t * 1.5 - s.z * .5, 0., 1.); p = p * p * (3. - 2. * p);
+        vec2 q = mix(a, b, p) + (s.xy - .5) * sin(p * 3.14159265) * 130. + vec2(sin(time * .9 + s.x * 40.), cos(time * .7 + s.y * 40.)) * 2.2;
+        c = mix(ca, cb, p); c.a *= .7 + .3 * sin(time * 1.3 + s.w * 40.);
+        gl_Position = vec4(q.x / 960. - 1., 1. - q.y / 540., 0., 1.); gl_PointSize = ${size.toFixed(1)} * px * (.55 + s.w * .8);
+      }`, fs = `#version 300 es
+      precision mediump float; in vec4 c; out vec4 o;
+      void main() { float d = length(gl_PointCoord - .5), k = c.a * smoothstep(.5, .3, d); o = vec4(c.rgb * k, k); }`;
+    const g = gl.createProgram();
+    [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([k, src]) => { const h = gl.createShader(k); gl.shaderSource(h, src); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(g, h); });
+    gl.linkProgram(g); if (!gl.getProgramParameter(g, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(g)); gl.useProgram(g);
+    U = n => gl.getUniformLocation(g, n); U = { t: U('t'), time: U('time'), px: U('px') };
+    [['a', 2], ['b', 2], ['ca', 4], ['cb', 4], ['s', 4]].forEach(([n, k]) => { buf[n] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf[n]); if (n === 's') gl.bufferData(gl.ARRAY_BUFFER, seed, gl.STATIC_DRAW); const l = gl.getAttribLocation(g, n); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, k, gl.FLOAT, false, 0, 0); });
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    cv.addEventListener('webglcontextlost', () => fail('顯示卡連線中斷')); flat.after(cv);
+    meter = SV.renderMeter();
+  }
+  function fail(why) {
+    if (!cv && !gl && fail.done) return;
+    fail.done = true; cancelAnimationFrame(raf); raf = 0; cv?.remove(); cv = gl = null; console.info('粒子改用平面圖：' + why); flatten();
+  }
+  function flatten() { if (shape) draw(shape); flat.style.opacity = shape ? .92 : 0; }
+  function place() {
+    const k = Reveal.getScale(), d = k * Math.min(2, devicePixelRatio || 1);
+    [flat, cv].forEach(e => { if (e) { e.style.width = W * k + 'px'; e.style.height = H * k + 'px'; } });
+    if (gl) { cv.width = W * d; cv.height = H * d; gl.viewport(0, 0, cv.width, cv.height); gl.uniform1f(U.px, d); kick(); }
+  }
+  const kick = () => { if (gl && !raf) raf = requestAnimationFrame(frame); };
+  function frame(ms) {
+    raf = 0; if (!gl) return;
+    if (last && ms - last < 15) return kick();   // 高更新率螢幕也不超過每秒 60 格左右
+    if (t < 1) { t0 ||= ms; t = Math.min(1, (ms - t0) / MORPH); }
+    if (!still) clock += Math.min(50, ms - (last || ms)) / 1000; last = ms;
+    const slow = meter({ getContext: () => gl, render() { gl.uniform1f(U.t, t); gl.uniform1f(U.time, clock); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.POINTS, 0, count); } });
+    if (slow) return fail('這台電腦跑起來太慢');
+    if (t < 1 || (shape && !still)) kick(); else last = 0;   // 沒有形狀又散完了就停止繪圖
+  }
+  function show(s) { shape = s || null; if (gl) { aim(shape); kick(); } else flatten(); }
+
+  try { init(); } catch (e) { fail(e.message); }
+  const go = () => show(shapes[Reveal.getCurrentSlide()?.id]);
+  Reveal.on('ready', () => { place(); go(); }); Reveal.on('slidechanged', go); Reveal.on('resize', place); addEventListener('resize', () => requestAnimationFrame(place));
+  if (Reveal.isReady()) { place(); go(); }
+  Reveal.addKeyBinding({ keyCode: 77, key: 'M', description: '暫停／繼續粒子' }, () => { still = !still; kick(); });
+  return { show, get live() { return !!gl; } };
+};
+```
+
+```js
+SV.particles({ shapes: {
+  's-pt-num':  { text: '92.4%', x: 1340, y: 580, size: 330 },
+  's-pt-bars': { bars: [1280, 1410, 1630], labels: ['10 月', '11 月', '12 月'], hot: 2, x: 360, y: 330, w: 1200, h: 560 },
+  's-pt-ring': [{ ring: 81.6, x: 1340, y: 580, r: 270, w: 80, color: '--accent' }, { text: '81.6%', x: 1340, y: 580, size: 130, color: '--ink' }]
+} });
+```
+
+---
+
+## 6. 離線與備援
 
 **Three.js 用 `0.160.1` 的 `build/three.min.js`**（還提供傳統 `<script src>` 版本的最後一版）。它會在主控台印一則棄用提醒，可以忽略。
 
