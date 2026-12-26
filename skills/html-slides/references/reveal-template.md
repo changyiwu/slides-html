@@ -2,7 +2,7 @@
 
 畫布固定 **1920×1080（16:9）**，Reveal.js 會依視窗等比縮放、不捲動。換頁：空白鍵／右方向鍵／滑鼠左鍵點空白處＝下一頁，左方向鍵＝上一頁；點圖表與按鈕只互動、不換頁。所有新元件都用 **px（以 1920×1080 畫布計）** 排版，縮放交給 Reveal，畫面在任何螢幕上比例都一樣。
 
-每頁的共同結構：`.frame`（整頁容器）→ `.kicker`（一個詞的頁標題）→ `.headline`（一句核心重點）→ 內容區。資訊圖表頁與重點頁的元件在 `references/chart-patterns.md`。
+每頁的共同結構：`.frame`（整頁容器）→ `.headline`（一句核心重點，就是頁標題）→ 內容區。標題上方不放短標籤，現在講到哪由章節導覽負責。資訊圖表頁與重點頁的元件在 `references/chart-patterns.md`。
 
 **每頁文字分三層顏色**：主標題 `--ink`（關鍵詞用 `<em>` 變 `--accent`）、副標題與區塊標題 `--sub`、內文 `--text`。照這三層套，不另外加新顏色，也不要把三色調近：投影後會分不出來。
 
@@ -61,11 +61,7 @@
       box-sizing: border-box; width: 1920px; height: 1080px;
       padding: 72px 104px 80px; display: flex; flex-direction: column;
     }
-    .kicker {                       /* 一個詞的頁標題 */
-      font-size: 26px; font-weight: 700; letter-spacing: .2em;
-      color: var(--accent2); margin: 0 0 14px;
-    }
-    .headline {                     /* 一句核心重點 */
+    .headline {                     /* 頁標題：一句核心重點 */
       font-size: 54px; font-weight: 800; line-height: 1.25;
       margin: 0 0 40px; color: var(--ink); max-width: 1600px;
     }
@@ -134,7 +130,6 @@
     <!-- 每章的第一頁加 data-chapter，其餘頁不用寫；講者備忘每頁都寫，按 S 開啟 -->
     <section data-chapter="<!-- 章節名稱，如：能做到什麼 -->">
       <div class="frame">
-        <div class="kicker"><!-- 一個詞 --></div>
         <h2 class="headline"><!-- 一句核心重點 --></h2>
         <div class="body"><!-- 圖表、照片、截圖等 --></div>
       </div>
@@ -230,7 +225,6 @@
 <!-- 照片滿版、左側壓暗讓文字可讀 -->
 <section data-background-image="images/street.jpg" data-background-size="cover">
   <div class="frame" style="background:linear-gradient(90deg, rgba(13,17,23,.92) 0%, rgba(13,17,23,.6) 45%, transparent 75%);">
-    <div class="kicker">趨勢</div>
     <h2 class="headline">通勤族正在換車</h2>
   </div>
 </section>
@@ -245,7 +239,6 @@
 ```html
 <section>
   <div class="frame" style="justify-content:center;">
-    <div class="kicker">定位</div>
     <div class="quote-box">把每天 40 分鐘的通勤，<br>變成一天裡最自由的時間。</div>
     <div class="quote-author">— 產品定位聲明</div>
   </div>

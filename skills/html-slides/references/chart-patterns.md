@@ -159,8 +159,7 @@ const SV = {
 ```html
 <section id="s-first-month">
   <div class="frame hero">
-    <div class="kicker">首月</div>
-    <h2 class="headline">上市第一個月，銷量就<em>超出目標 28.6%</em></h2>
+    <h2 class="headline">上市首月銷量<em>超出目標 28.6%</em></h2>
     <div class="hero-num"><span class="n">0</span><small>台</small></div>
     <div class="goal-bar"><i class="fill"></i><b class="goal"><span>目標 10,000</span></b></div>
     <p class="hero-sub">首月營收 <b>3,200 萬</b>以上</p>
@@ -230,7 +229,6 @@ const SV = {
     <div class="glow"></div>
     <img class="photo" src="images/product.png" alt="產品照">
     <div class="copy">
-      <div class="kicker">性能</div>
       <div class="lead">0–100 km/h 加速</div>
       <div class="main"><span class="n">0.0</span><small>秒</small></div>
       <p class="sub">830 匹馬力・極速 340 km/h<br>全台限量 50 台・1,680 萬元起</p>
@@ -302,7 +300,6 @@ const SV = {
 ```html
 <section id="s-kpi">
   <div class="frame">
-    <div class="kicker">達成</div>
     <h2 class="headline">第二季<em>全數未達標</em>，第三季回升</h2>
     <div class="body">
       <div class="bc" id="kpi-chart"></div>
@@ -460,8 +457,7 @@ SV.barChart = function (root, cfg) {
 ```html
 <section id="s-monthly">
   <div class="frame">
-    <div class="kicker">高峰</div>
-    <h2 class="headline">營收逐月走高，<em>12 月</em>衝上 9,950 萬</h2>
+    <h2 class="headline"><em>12 月</em>營收最高：9,950 萬</h2>
     <div class="body">
       <div class="bc" id="monthly-chart"></div>
       <div class="detail" id="monthly-detail"></div>
@@ -499,8 +495,7 @@ SV.barChart = function (root, cfg) {
 ```html
 <section id="s-budget">
   <div class="frame">
-    <div class="kicker">預算</div>
-    <h2 class="headline">明年多花的錢，集中在<em>舊車換新補貼</em></h2>
+    <h2 class="headline">明年多花的錢集中在<em>舊車換新補貼</em></h2>
     <div class="body">
       <div class="bc" id="budget-chart"></div>
       <div class="detail" id="budget-detail"></div>
@@ -572,7 +567,6 @@ SV.barChart = function (root, cfg) {
 ```html
 <section id="s-schedule">
   <div class="frame">
-    <div class="kicker">時程</div>
     <h2 class="headline">發表會倒數 15 週，<em>邀請函</em>是最緊的一段</h2>
     <div class="body">
       <div class="gantt" id="launch-gantt"></div>
@@ -704,8 +698,7 @@ SV.gantt = function (root, cfg) {
 ```html
 <section id="s-purchase">
   <div class="frame">
-    <div class="kicker">請購</div>
-    <h2 class="headline">請購六步驟，<em>金額</em>決定誰核准</h2>
+    <h2 class="headline">請購由<em>金額</em>決定誰核准</h2>
     <div class="body col">
       <div class="flow-wrap" id="po-flow"></div>
       <div class="detail" id="po-detail"></div>
@@ -839,8 +832,7 @@ SV.flow = function (root, cfg) {
 ```html
 <section id="s-gap">
   <div class="frame">
-    <div class="kicker">缺口</div>
-    <h2 class="headline">南區只達成 <em>81.6%</em>，是全公司最大的缺口</h2>
+    <h2 class="headline">南區只達成 <em>81.6%</em></h2>
     <div class="body"><div class="hs" id="gap-hs"></div></div>
     <div class="source">資料來源：第四季營運檢討報告 §3、第四季業績數據.xlsx（達成率＝營收 ÷ 目標）</div>
   </div>
@@ -926,7 +918,6 @@ SV.heroSwitch = function (root, cfg) {
 ```html
 <section id="s-strategy">
   <div class="frame">
-    <div class="kicker">策略</div>
     <h2 class="headline">明年營收目標 <em>11 億</em>，靠五件事達成</h2>
     <div class="body" style="align-items:center;">
       <div class="side-num"><span class="n">0</span><small>億</small><p>2027 年營收目標</p></div>
@@ -938,7 +929,6 @@ SV.heroSwitch = function (root, cfg) {
 
 <section id="s-decision">
   <div class="frame">
-    <div class="kicker">決策</div>
     <h2 class="headline">有<em>三件事</em>需要今天拍板</h2>
     <div class="body"><div class="pk" id="decision-cards"></div></div>
     <div class="source">資料來源：第四季營運檢討報告 §5</div>
@@ -1026,7 +1016,6 @@ SV.picker = function (root, cfg) {
 ```html
 <section id="s-quiz">
   <div class="frame">
-    <div class="kicker">想一想</div>
     <h2 class="headline">哪一個通路的達成率<em>最低</em>？</h2>
     <div class="body"><div class="qz" id="quiz-1"></div></div>
   </div>

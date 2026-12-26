@@ -41,8 +41,7 @@ SVG 元素有 `transform` 屬性時會被動畫蓋掉：外面包一層 `<g tran
 ```html
 <section id="s-motion">
   <div class="frame">
-    <div class="kicker">流程</div>
-    <h2 class="headline">一份資料進去，<em>三份成品</em>出來</h2>
+    <h2 class="headline">一份資料做出<em>三份成品</em></h2>
     <div class="body">
       <svg viewBox="0 0 1700 640" style="width:100%;height:100%" role="img" aria-label="一份資料變成三份成品">
         <g data-fx="rise"><rect x="60" y="220" width="300" height="200" rx="20" fill="#e6edf3"/><text x="210" y="336" text-anchor="middle" font-size="44" font-weight="700" fill="#0d1117">原始資料</text></g>
@@ -105,7 +104,7 @@ SV.motion = function (root) {
 
 ```html
 <section id="s-before" data-auto-animate>
-  <div class="frame"><div class="kicker">之前</div><h2 class="headline">三件事<em>各做各的</em></h2>
+  <div class="frame"><h2 class="headline">三件事<em>各做各的</em></h2>
     <div class="body" style="gap:120px;align-items:center;justify-content:center">
       <div data-id="a" style="width:260px;height:260px;border-radius:24px;background:var(--accent)"></div>
       <div data-id="b" style="width:260px;height:260px;border-radius:24px;background:var(--accent2)"></div>
@@ -113,7 +112,7 @@ SV.motion = function (root) {
     </div></div>
 </section>
 <section id="s-after" data-auto-animate>
-  <div class="frame"><div class="kicker">之後</div><h2 class="headline">合成<em>同一條流程</em></h2>
+  <div class="frame"><h2 class="headline">合成<em>同一條流程</em></h2>
     <div class="body" style="gap:0;align-items:center;justify-content:center">
       <div data-id="a" style="width:480px;height:160px;background:var(--accent)"></div>
       <div data-id="b" style="width:480px;height:160px;background:var(--accent2)"></div>
@@ -261,8 +260,7 @@ SV.scene3d = function (host, { build, cam = 10, fov = 35, view = [.5, -.6] }) {
 ```html
 <section id="s-prism">
   <div class="frame">
-    <div class="kicker">展開圖</div>
-    <h2 class="headline">攤平再收起來，<em>面</em>一個都沒少</h2>
+    <h2 class="headline">角柱攤平後的<em>展開圖</em></h2>
     <div class="body"><div class="s3d" id="prism"><img src="images/prism.jpg" alt="五角柱的展開圖與立體圖"></div></div>
   </div>
 </section>
@@ -363,20 +361,17 @@ canvas.sv-pt { transition: opacity .5s; }
 ```html
 <section id="s-pt-num">
   <div class="frame">
-    <div class="kicker">達成</div>
     <h2 class="headline">全年達成 <em>92.4%</em></h2>
     <div class="body" style="align-items:center"><p style="width:640px;font-size:34px;color:var(--text)">還差 7.6 個百分點，缺口集中在南區。</p></div>
   </div>
 </section>
 <section id="s-pt-bars">
   <div class="frame">
-    <div class="kicker">走勢</div>
     <h2 class="headline">第四季<em>一路往上</em></h2>
   </div>
 </section>
 <section id="s-pt-ring">
   <div class="frame">
-    <div class="kicker">南區</div>
     <h2 class="headline">南區只到 <em>81.6%</em></h2>
     <div class="body" style="align-items:center"><p style="width:640px;font-size:34px;color:var(--text)">對手降價，加上充電站不足。</p></div>
   </div>
